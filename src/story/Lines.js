@@ -1,0 +1,133 @@
+// The kidnapper's voice. Lines are grouped by event; the Dialogue system picks unused
+// variants and fills in what he has learned about the player (memory `m`).
+export const LINES = {
+  first_hear: [
+    "You're awake. Good. Breakfast is at seven. You won't be there.",
+  ],
+  search_start: [
+    "I know you're in here.",
+    "Every room has a reason. Which one is yours?",
+    "You're quieter than the last one. Not quiet enough.",
+    "Come out. Or don't. I enjoy both.",
+    "I can hear you thinking.",
+  ],
+  spotted: [
+    "There you are.",
+    "Don't run. Running is loud.",
+    "Hello, thirteen.",
+    "Ah. There.",
+  ],
+  lost: [
+    "Clever.",
+    "Fine. Hide. I like the waiting.",
+    "You'll come out. They always come out.",
+    "Mm. Not bad.",
+  ],
+  capture: [
+    "Shh. Back to the start of the lesson.",
+    "Again. You'll do better.",
+    "That was careless. I'll write it down.",
+    "You keep making my point for me.",
+  ],
+  hide_closet: [
+    "You do love a wardrobe. I'll check those first now.",
+    "Closets again? I hid in closets too. He always looked there first.",
+  ],
+  hide_under: [
+    "Under the bed. Every child thinks that's safe. Every child.",
+    "You like being low. I'll remember that.",
+  ],
+  hide_locker: ["Lockers. Ventilation slots. I can see your breath, you know."],
+  cam_disabled: [
+    "That was one of my eyes. I have others.",
+    "You blinded a camera. Do it again, and I'll come and look for myself.",
+    "Three cameras. You're very busy. So am I, now.",
+  ],
+  cam_spotted: [
+    "I see you, on camera {cam}.",
+    "Smile. Camera {cam}.",
+    "Camera {cam}. Stay right there.",
+  ],
+  noise: [
+    "Footsteps carry in this place.",
+    "Was that you? It was.",
+    "Loud, loud, loud.",
+  ],
+  route: [
+    "You keep taking the same way. I've noticed.",
+    "Same corridor again. Predictable is a kind of slow.",
+    "I left you something on your favourite path.",
+  ],
+  shortcut: [
+    "The vents are mine too, you know.",
+    "Crawling again? I built those for you to find.",
+  ],
+  taking_long: [
+    "Take your time. I have all of it.",
+    "Still here? The others were faster.",
+    "You're thinking very hard. I can see it on the monitors.",
+  ],
+  secret_e_polaroids: ["You found the shoebox. Now you know you're not special. Isn't that a relief?"],
+  secret_e_visitor_log: ["You read Father's visits. He came every year, you know. He never once came inside."],
+  secret_e_diary: ["That diary is private. I'll forgive you. He never forgave me for anything."],
+  secret_d_closure: ["The State closed the program. It didn't close me."],
+  secret_e_report: ["You read his report. Then you understand. I'm not cruel. I'm consistent."],
+  trap_sprung: ["That was my little bell. I'm on my way."],
+  wrong_code: ["Guessing isn't thinking."],
+  // ----- chapter beats -----
+  ch2_reveal: [
+    "Hello again.",
+    "I know. You thought that was the end. The door, the night air. Everyone thinks that.",
+    "The house was never the test. The house was the warm-up.",
+    "I left the brass key where you'd find it. I wanted you to feel it in your hand. Escape.",
+    "Look up. Concrete. Forty feet of it, all the way around. I poured every yard myself.",
+    "Everything out there was built for one reason: so that you never leave.",
+    "Go on. The gate is that way. Read the wall.",
+  ],
+  plate_wrong: ["No. Read the wall.", "Wrong. I heard that from here."],
+  plate_right: ["Good. You read. Most of them don't."],
+  maze_enter: [
+    "Welcome to the Yards.",
+    "There are four sections. Each one is built around a habit I had as a boy.",
+    "The walls move. Don't take it personally.",
+  ],
+  maze_shift: [
+    "Let's rearrange.",
+    "The walls don't like to stay still. Neither did I.",
+    "New day. New maze.",
+  ],
+  yard_lever: ["You found my booth. The way back is closed now. That's how it works."],
+  orchard_enter: ["The Orchard. Father planted it. I let it die."],
+  orchard_alarm: ["I heard that plate. I'm coming out to play."],
+  pump_enter: ["The Pumping Station. Mind the steam. It doesn't care about you either."],
+  pump_solved: ["You fixed my circuit. Thank you. The Market has been dark for weeks."],
+  market_enter: ["The Market. I'll come down myself for this part."],
+  market_card: ["My spare card. I really should stop leaving it there."],
+  hatch_open: ["Down you go. Under the maze is the truth. You won't like it."],
+  facility_enter: [
+    "This is where it started. Halden. The first maze was here, under the ground.",
+    "My father built it for me. I've kept it clean for you.",
+  ],
+  breaker_trip: ["Four circuits. That's greedy. Everything's dark now. Including you."],
+  lights_off: ["Lights off? Bold. I don't need them."],
+  cams_off: ["You turned my eyes off. Then I'll walk."],
+  lab_open: ["The laboratory. Don't touch the chair."],
+  mara_released: ["You let her out. You let her out! Oh, that was the wrong lesson."],
+  mara_left: ["You left her. Good. You're learning."],
+  elevator: ["Going down. The core is where the lesson ends. One way or another."],
+  core_enter: [
+    "Here we are. The middle of everything.",
+    "Three ways out, thirteen. The lit door is open. It always was.",
+    "Or there's the chair. Sit, and you'll never have to run again.",
+  ],
+  final_confront: [
+    "Enough.",
+    "I'm done watching. Let's finish this together.",
+  ],
+  idle: [
+    "Do you know what day it is? I do.",
+    "Father used to say a maze is a question. I'm still answering.",
+    "You remind me of someone.",
+    "I'm not angry. I'm curious.",
+  ],
+};

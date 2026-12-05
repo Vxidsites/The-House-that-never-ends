@@ -1,0 +1,11 @@
+{
+  "name": "the-house-never-ends",
+  "version": "1.0.0",
+  "description": "A first-person psychological horror game for the browser (three.js).",
+  "type": "commonjs",
+  "private": true,
+  "scripts": {
+    "start": "node server.js"
+  },
+  "license": "UNLICENSED"
+}

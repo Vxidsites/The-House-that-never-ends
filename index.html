@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The House Never Ends</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="A first-person psychological horror game.">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">
+{ "imports": { "three": "./vendor/three/three.module.js" } }
+</script>
+</head>
+<body>
+<div id="game-root">
+  <canvas id="view"></canvas>
+
+  <!-- Screen-space effects -->
+  <canvas id="grain"></canvas>
+  <div id="vignette"></div>
+  <div id="damage"></div>
+  <div id="hide-overlay" class="hidden"><div class="slats"></div></div>
+  <div id="feed-overlay" class="hidden">
+    <div class="feed-scan"></div>
+    <div class="feed-top"><span id="feed-name">CAM 01</span><span class="rec">● REC</span></div>
+    <div class="feed-bottom"><span id="feed-time">00:00:00</span><span>[A]/[D] switch &nbsp; [E] leave</span></div>
+  </div>
+  <div id="fade"></div>
+
+  <!-- HUD -->
+  <div id="hud" class="hidden">
+    <div id="objective"><span class="label">Objective</span><span id="objective-text"></span></div>
+    <div id="crosshair"></div>
+    <div id="prompt" class="hidden"><kbd>E</kbd><span id="prompt-text"></span></div>
+    <div id="eye"><div class="eye-inner"></div></div>
+    <div id="power">
+      <div id="flash-icon">◐</div>
+      <div id="battery"><div id="battery-fill"></div></div>
+    </div>
+    <div id="stamina"><div id="stamina-fill"></div></div>
+    <div id="toasts"></div>
+    <div id="checkpoint" class="hidden">Progress saved</div>
+    <div id="subtitles"></div>
+    <div id="chapter-card" class="hidden"><div class="num"></div><div class="title"></div></div>
+    <div id="hint" class="hidden"></div>
+  </div>
+
+  <!-- Panels opened during play -->
+  <div id="inventory" class="panel hidden">
+    <h2>Pockets</h2>
+    <div class="inv-body">
+      <div id="inv-grid"></div>
+      <div id="inv-detail">
+        <canvas id="inspect-canvas" width="320" height="240"></canvas>
+        <h3 id="inv-name">—</h3>
+        <p id="inv-desc">Select an item to inspect it. Drag to rotate.</p>
+        <div id="inv-actions"></div>
+      </div>
+    </div>
+    <div class="panel-foot">[TAB] close &nbsp; [J] journal</div>
+  </div>
+
+  <div id="journal" class="panel hidden">
+    <h2>Journal</h2>
+    <div class="tabs"><span data-tab="docs" class="active">Documents</span><span data-tab="evidence">Evidence</span><span data-tab="notes">What I know</span></div>
+    <div class="journal-body">
+      <ul id="journal-list"></ul>
+      <div id="journal-view"></div>
+    </div>
+    <div class="panel-foot">[J] close</div>
+  </div>
+
+  <div id="reader" class="hidden">
+    <div class="paper"><h3 id="reader-title"></h3><div id="reader-body"></div></div>
+    <div class="panel-foot">[E] / click to put it down</div>
+  </div>
+
+  <div id="keypad" class="panel small hidden">
+    <h2 id="keypad-title">Keypad</h2>
+    <div id="keypad-display">____</div>
+    <div id="keypad-keys"></div>
+    <div class="panel-foot">Type digits or click. [ESC] step away</div>
+  </div>
+
+  <div id="circuit" class="panel small hidden">
+    <h2>Junction Panel</h2>
+    <p class="sub">Rotate the segments until power reaches every relay.</p>
+    <div id="circuit-grid"></div>
+    <div class="panel-foot">Click to rotate. [ESC] step away</div>
+  </div>
+
+  <div id="breaker" class="panel small hidden">
+    <h2>Breaker Board — Sub-level 2</h2>
+    <p class="sub" id="breaker-status"></p>
+    <div id="breaker-switches"></div>
+    <div class="panel-foot">Click a switch to flip it. [ESC] step away</div>
+  </div>
+
+  <div id="choice" class="panel small hidden">
+    <h2 id="choice-title"></h2>
+    <p class="sub" id="choice-text"></p>
+    <div id="choice-options"></div>
+  </div>
+
+  <!-- Menus -->
+  <div id="boot" class="screen">
+    <div class="boot-inner">
+      <p class="warn">This game contains psychological horror, themes of abduction, and flashing lights.</p>
+      <p>Headphones recommended.</p>
+      <p class="blink">Click to begin</p>
+    </div>
+  </div>
+
+  <div id="menu" class="screen hidden">
+    <div class="menu-bg"></div>
+    <div class="title-block">
+      <h1>The House<br><span>Never Ends</span></h1>
+    </div>
+    <nav class="menu-list" id="main-list">
+      <a data-act="continue" id="btn-continue">Continue</a>
+      <a data-act="new">New Game</a>
+      <a data-act="load">Load</a>
+      <a data-act="chapters" id="btn-chapters">Chapters</a>
+      <a data-act="settings">Settings</a>
+      <a data-act="credits">Credits</a>
+      <a data-act="exit">Exit</a>
+    </nav>
+    <div class="menu-foot" id="menu-foot"></div>
+  </div>
+
+  <div id="newgame" class="screen sub hidden">
+    <h2>New Game</h2>
+    <div class="field"><label>Save slot</label><div id="slot-pick" class="slots"></div></div>
+    <div class="field"><label>Difficulty</label>
+      <div class="seg" id="diff-pick">
+        <span data-v="easy">Lenient<small>More mistakes forgiven. He learns slowly.</small></span>
+        <span data-v="normal" class="active">Watched<small>The intended experience.</small></span>
+        <span data-v="hard">Studied<small>He learns fast. Two mistakes and it is over.</small></span>
+      </div>
+    </div>
+    <div class="row"><a class="btn" data-act="back">Back</a><a class="btn primary" data-act="begin">Wake up</a></div>
+  </div>
+
+  <div id="loadmenu" class="screen sub hidden">
+    <h2>Load</h2>
+    <div id="load-slots" class="slots wide"></div>
+    <div class="row"><a class="btn" data-act="back">Back</a></div>
+  </div>
+
+  <div id="chapters" class="screen sub hidden">
+    <h2>Chapters</h2>
+    <div id="chapter-list" class="slots wide"></div>
+    <div class="row"><a class="btn" data-act="back">Back</a></div>
+  </div>
+
+  <div id="settings" class="screen sub hidden">
+    <h2>Settings</h2>
+    <div class="settings-grid" id="settings-grid"></div>
+    <div class="row"><a class="btn" data-act="back">Done</a><a class="btn" data-act="defaults">Restore defaults</a></div>
+  </div>
+
+  <div id="credits" class="screen sub hidden">
+    <h2>Credits</h2>
+    <div class="credits-body">
+      <p><b>The House Never Ends</b></p>
+      <p>Design, code, story, sound and art — generated procedurally at runtime.</p>
+      <p>All textures are painted in code on canvas. All sounds are synthesised with the Web Audio API. The voice is your browser's speech synthesiser.</p>
+      <p>Rendering: three.js (MIT licence).</p>
+      <p>No external assets were harmed in the making of this house.</p>
+    </div>
+    <div class="row"><a class="btn" data-act="back">Back</a></div>
+  </div>
+
+  <div id="pause" class="screen dim hidden">
+    <h2>Paused</h2>
+    <nav class="menu-list">
+      <a data-act="resume">Resume</a>
+      <a data-act="journal">Journal</a>
+      <a data-act="settings">Settings</a>
+      <a data-act="checkpoint">Restart from checkpoint</a>
+      <a data-act="quit">Save &amp; quit to menu</a>
+    </nav>
+    <div class="pause-stats" id="pause-stats"></div>
+  </div>
+
+  <div id="resume-click" class="screen dim hidden"><p class="blink">Click to continue</p></div>
+
+  <div id="loading" class="screen hidden"><p id="loading-text">…</p></div>
+
+  <div id="ending" class="screen hidden">
+    <div id="ending-card"><div class="letter"></div><h1 class="name"></h1><p class="epilogue"></p></div>
+    <div id="credits-roll"><div class="roll-inner"></div></div>
+    <div class="ending-foot hidden" id="ending-foot"><a class="btn" data-act="menu">Return to menu</a></div>
+  </div>
+
+  <div id="exit-screen" class="screen hidden"><p>The house will wait for you.<br><small>You can close this tab now.</small></p></div>
+</div>
+<noscript>This game needs JavaScript and a WebGL-capable browser.</noscript>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
