@@ -97,7 +97,7 @@ export class Player {
     this.shake = 0.6;
     this.game.ui.flashDamage();
     this.game.emitNoise(this.pos.x, this.pos.z, 10, 'scald');
-    this.game.ui.thought('Hot—!');
+    this.game.ui.thought('Ow!');
   }
 
   update(dt) {

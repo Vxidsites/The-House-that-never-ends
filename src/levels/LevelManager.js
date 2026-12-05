@@ -32,6 +32,7 @@ export class LevelManager {
     g.ui.showHUD(false);
     await new Promise((r) => setTimeout(r, 30));
     this.unload();
+    g.menuScene.stop();
     const def = REGISTRY[id]();
     g.session.levelId = id;
     g.session.chapter = def.chapter;
@@ -44,7 +45,7 @@ export class LevelManager {
     let sp;
     if (typeof spawn === 'string') {
       const s = def.spawns[spawn] || def.spawns.start;
-      const c = level.center(s.at[0], s.at[1]);
+      const c = s.pos ? { x: s.pos[0], z: s.pos[1] } : level.center(s.at[0], s.at[1]);
       sp = { x: c.x + (s.off?.[0] || 0), z: c.z + (s.off?.[1] || 0), yaw: faceYaw(s.face) };
     } else sp = spawn;
     g.player.locked = false;

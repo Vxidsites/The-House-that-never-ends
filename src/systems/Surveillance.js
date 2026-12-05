@@ -178,7 +178,7 @@ export class Surveillance {
     if (g.input.hit('KeyE') || g.input.hit('Escape')) { this.closeFeeds(); return; }
     const c = f.list[f.i];
     const off = !c.active || c.disabled || this.powerOff;
-    g.ui.setFeedInfo(c.name + (c.glitch > 0 ? '  — SIGNAL UNSTABLE' : ''), off);
+    g.ui.setFeedInfo(c.name + (c.glitch > 0 ? '  SIGNAL LOST' : ''), off);
     if (off) { g.engine.activeCamera = g.engine.camera; return; }
     c.head.updateMatrixWorld(true);
     c.head.getWorldPosition(this.v);

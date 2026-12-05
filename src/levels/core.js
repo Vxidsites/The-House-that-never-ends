@@ -19,6 +19,7 @@ export default function makeCore() {
     id: 'core', chapter: 5, cell: 2, wallHeight: 4,
     ambience: 'core', tension: 0.4, surface: 'metal', wall: 'metal_panel', ceil: 'concrete_floor', aiTorch: true, traps: false,
     env: { bg: 0x020203, fog: [0x040405, 0.045], ambient: [0x40485a, 0.35] },
+    debris: 0.2,
     map: MAP,
     legend: {
       s: { t: 'door', id: 'd_lobby', kind: 'metal' },
@@ -110,7 +111,7 @@ export default function makeCore() {
           c.fillStyle = '#2a2a2a'; c.fillRect(w * 0.1, h * 0.55, w * 0.45, h * 0.25);
           c.fillStyle = '#c8c0b0'; c.fillRect(w * 0.1, h * 0.5, w * 0.45, h * 0.08);
           c.fillStyle = '#0a0a0a'; c.beginPath(); c.arc(w * 0.3, h * 0.42, 9, 0, 7); c.fill(); c.fillRect(w * 0.27, h * 0.45, 18, 30);
-          c.fillStyle = '#9fe'; c.font = '14px monospace'; c.fillText('BLUE ROOM — REC', 8, 18);
+          c.fillStyle = '#9fe'; c.font = '14px monospace'; c.fillText('BLUE ROOM  REC', 8, 18);
         });
         const S = L.S;
         this.screens = [];
@@ -132,20 +133,20 @@ export default function makeCore() {
         if (L.state.vars.coreSeen) return;
         L.state.vars.coreSeen = true;
         g.dialogue.sequence('core_enter');
-        g.setObjective('Three ways out. The lit door. The chair. Or the service shaft — east.');
+        g.setObjective('Find a way out. There\'s a door with a light on, a chair, and a shaft to the east.');
       },
       enterShaft(L, g) {
         if (this.mara && !L.state.vars.maraSpoke) {
           L.state.vars.maraSpoke = true;
           g.voice.sayLines([
-            { text: 'You came! I knew you would. Okay — the lift needs three fuses. The panel\'s on the wall.', who: 'mara', channel: 'near' },
+            { text: 'You came! I knew you would. Okay, the lift needs three fuses. The box is on the wall.', who: 'mara', channel: 'near' },
             { text: 'I\'ll hold the hatch at the top. Just get the power on.', who: 'mara', channel: 'near' },
           ]);
         } else if (!L.state.vars.shaftSeen) {
           L.state.vars.shaftSeen = true;
           g.ui.thought('A shaft going straight up. A ladder, a lift cage, a fuse panel. This is it.');
         }
-        if (L.state.vars.fuses < 3) g.setObjective(`Find three fuses for the lift panel (${L.state.vars.fuses}/3 fitted).`);
+        if (L.state.vars.fuses < 3) g.setObjective(`Find three fuses for the lift (${L.state.vars.fuses}/3).`);
       },
       confront(L, g, silent) {
         L.state.vars.confront = true;
@@ -183,8 +184,8 @@ export default function makeCore() {
           if (L.state.vars.fuses >= 3) {
             g.audio.play('elevator');
             g.ui.thought('The lift motor groans to life.');
-            g.setObjective(g.flag('has_crank') || g.flag('mara_freed') ? 'Climb the shaft.' : 'Climb the shaft. The hatch at the top will need a crank…');
-          } else g.setObjective(`Find three fuses for the lift panel (${L.state.vars.fuses}/3 fitted).`);
+            g.setObjective(g.flag('has_crank') || g.flag('mara_freed') ? 'Go up the shaft.' : 'Go up the shaft. The hatch at the top needs a crank.');
+          } else g.setObjective(`Find three fuses for the lift (${L.state.vars.fuses}/3).`);
           if (before < 2 && L.state.vars.fuses >= 2 && !L.state.vars.confront) this.confront(L, g);
         },
         climb(L, g) {
@@ -197,11 +198,11 @@ export default function makeCore() {
           const ev = g.session.evidence.length;
           const canBroadcast = ev >= 5 && g.inventory.has('tape_401');
           const opts = [
-            { label: 'BEGIN STAGE 5', danger: true, action: () => g.endings.play('C') },
+            { label: 'Start the chair program', danger: true, action: () => g.endings.play('C') },
           ];
-          if (canBroadcast) opts.unshift({ label: 'LOAD SESSION 401 — BROADCAST ON ALL EMERGENCY BANDS', action: () => g.endings.play('D') });
+          if (canBroadcast) opts.unshift({ label: 'Load the tape and broadcast it', action: () => g.endings.play('D') });
           opts.push({ label: 'Step away', action: () => {} });
-          g.ui.openChoice('Core Console', `EMERGENCY BROADCAST UNIT: DORMANT.<br>EVIDENCE COLLECTED: ${ev}/5${g.inventory.has('tape_401') ? ' · TAPE PRESENT' : ''}.<br><br>STAGE 5 (OBSERVER): READY. CHAIR CALIBRATED FOR SUBJECT 13.${canBroadcast ? '' : '<br><br><span style="color:#777">Not enough to broadcast. Someone outside would need everything — all five pieces, and the tape.</span>'}`, opts);
+          g.ui.openChoice('Console', `EMERGENCY BROADCAST: OFF<br>FILES: ${ev}/5${g.inventory.has('tape_401') ? '  TAPE: YES' : '  TAPE: NO'}<br><br>CHAIR: READY. NO. 13.${canBroadcast ? '' : '<br><br><span style="color:#777">If I\'m going to put this on the air, I need all five pieces of evidence and the tape.</span>'}`, opts);
         },
         sit(L, g) {
           g.ui.openChoice('The chair', 'Leather straps on the arms. The monitors above it show the blue room. A boy-sized dent in the seat.', [

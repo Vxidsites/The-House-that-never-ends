@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { buildKidnapper } from '../world/Props.js';
+import { buildKidnapper, poseFigure } from '../world/Figure.js';
 import { angleDiff, clamp, weightedPick, damp } from '../core/util.js';
 
 // States: idle, patrol, investigate, search, chase, monitor, settrap, repair, guard, scripted, capture
@@ -10,9 +10,10 @@ export class Kidnapper {
     this.game = game;
     this.model = buildKidnapper();
     this.model.visible = false;
-    this.parts = this.model.userData.parts;
+    this.pose = this.model.userData.pose;
+    this.attack = null; // { raise, stab, reach } driven by the capture scene
     this.torch = new THREE.SpotLight(0xffe2b0, 0, 16, 0.42, 0.6, 1.4);
-    this.torch.position.set(0.36, 1.1, 0.25);
+    this.torch.position.set(-0.3, 1.25, 0.3);
     this.torch.target.position.set(0.3, 0.2, 6);
     this.model.add(this.torch, this.torch.target);
     this.active = false;
@@ -420,17 +421,18 @@ export class Kidnapper {
     const m = this.model;
     m.position.set(this.pos.x, 0, this.pos.z);
     m.rotation.y = this.yaw;
-    const P = this.parts;
-    this.walkPh += dt * this.speed * 3.2;
-    const sw = Math.min(1, this.speed / 2) * 0.55;
-    P.legL.rotation.x = Math.sin(this.walkPh) * sw;
-    P.legR.rotation.x = -Math.sin(this.walkPh) * sw;
-    P.armL.rotation.x = -Math.sin(this.walkPh) * sw * 0.7;
-    P.armR.rotation.x = Math.sin(this.walkPh) * sw * 0.7 - (this.state === 'chase' ? 0.6 : 0);
-    const bob = Math.abs(Math.sin(this.walkPh)) * sw * 0.05;
-    m.position.y = bob;
-    // lean while checking hiding spots
-    const lean = this.state === 'search' && !this.path && this.tasks[0]?.kind === 'check' ? 0.35 : 0;
-    P.body.rotation.x = damp(P.body.rotation.x, lean, 4, dt || 0.016);
+    const p = this.pose;
+    p.t += dt;
+    this.walkPh += dt * this.speed * 3.4;
+    p.walk = this.walkPh;
+    p.speed = damp(p.speed, this.speed / 1.6, 8, dt || 0.016);
+    const checking = this.state === 'search' && !this.path && this.tasks[0]?.kind === 'check';
+    p.lean = damp(p.lean, checking ? 0.45 : this.state === 'chase' ? 0.15 : 0, 4, dt || 0.016);
+    p.look = this.state === 'search' || this.state === 'investigate' ? Math.sin(p.t * 0.9) * 0.6 : damp(p.look, 0, 3, dt || 0.016);
+    const at = this.attack;
+    p.raise = at ? at.raise : damp(p.raise, this.state === 'chase' ? 0.15 : 0, 5, dt || 0.016);
+    p.stab = at ? at.stab : 0;
+    p.reach = at ? at.reach || 0 : 0;
+    poseFigure(m, p);
   }
 }

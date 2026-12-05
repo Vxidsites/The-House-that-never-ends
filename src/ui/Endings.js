@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { buildProp, buildKidnapper, buildSilhouette, M } from '../world/Props.js';
+import { buildProp, buildSilhouette, M } from '../world/Props.js';
+import { buildKidnapper, poseFigure } from '../world/Figure.js';
 import { surfaceMaterial, canvasTexture } from '../world/Textures.js';
 import { formatTime } from '../core/util.js';
 
@@ -8,7 +9,7 @@ import { formatTime } from '../core/util.js';
 const $ = (id) => document.getElementById(id);
 const smooth = (t) => t * t * (3 - 2 * t);
 
-const TITLES = { A: 'Freedom', B: 'The Wrong Exit', C: 'The Final Experiment', D: 'The Truth', E: 'Captured' };
+const TITLES = { A: 'Out', B: 'Home', C: 'The Chair', D: 'On Air', E: 'Caught' };
 
 export class Endings {
   constructor(game) {
@@ -117,20 +118,16 @@ export class Endings {
     const found = Object.keys(g.save.profile.endings || {}).sort();
     const hides = Object.values(m.hideType || {}).reduce((a, b) => a + b, 0);
     const fav = Object.entries(m.hideType || {}).sort((a, b) => b[1] - a[1])[0];
-    const favName = fav ? { closet: 'wardrobes and cupboards', under: 'under beds and tables', locker: 'lockers' }[fav[0]] : 'nowhere';
+    const favName = fav ? { closet: 'in cupboards', under: 'under things', locker: 'in lockers' }[fav[0]] : 'nowhere';
     const roll = $('credits-roll').querySelector('.roll-inner');
     roll.innerHTML = `
-      <h1 style="font-weight:normal;font-size:40px;margin-bottom:6px">The House Never Ends</h1>
-      <p style="color:#777">a game about the rooms we are taught to stay in</p>
-      <h4>What he learned about you</h4>
-      <p>You hid ${hides} times — mostly ${favName}.<br>You disabled ${m.camsDisabled || 0} of his cameras.<br>He saw you ${m.spotted || 0} times. You got away ${m.escapes || 0} times.<br>He caught you ${s.captures} time${s.captures === 1 ? '' : 's'}.</p>
-      <h4>What you learned about him</h4>
-      <p>Evidence: ${s.evidence.length} / 5 · Documents: ${s.docs.length}<br>Time in the house: ${formatTime(s.playtime)}<br>Mara: ${s.decisions?.mara === 'freed' ? 'freed' : s.decisions?.mara === 'left' ? 'left behind' : 'never met'}</p>
-      <h4>Endings witnessed</h4><p>${found.map((l) => `${l} — ${TITLES[l]}`).join('<br>')}<br><span style="color:#666">${found.length} of 5</span></p>
-      <h4>Design, code, story</h4><p>Built for the browser, procedurally — every texture painted in code, every sound synthesised.</p>
+      <h1 style="font-weight:300;font-size:34px;letter-spacing:.3em;text-transform:uppercase;margin-bottom:6px">The House Never Ends</h1>
+      <h4>Your run</h4>
+      <p>Hid ${hides} times, mostly ${favName}<br>Broke ${m.camsDisabled || 0} cameras<br>Seen ${m.spotted || 0} times, got away ${m.escapes || 0}<br>Caught ${s.captures} time${s.captures === 1 ? '' : 's'}</p>
+      <p>Evidence ${s.evidence.length} / 5<br>Time ${formatTime(s.playtime)}<br>Mara: ${s.decisions?.mara === 'freed' ? 'freed' : s.decisions?.mara === 'left' ? 'left behind' : 'never met'}</p>
+      <h4>Endings</h4><p>${found.map((l) => `${l}. ${TITLES[l]}`).join('<br>')}<br><span style="color:#666">${found.length} of 5</span></p>
       <h4>Rendering</h4><p>three.js</p>
-      <h4>Voice</h4><p>Your browser's speech synthesiser</p>
-      <h4>Thank you for playing</h4><p>${this.letter === 'A' || this.letter === 'D' ? 'Go outside for a bit.' : 'He\'ll be waiting.'}</p>
+      <h4>Thanks for playing</h4>
       <div style="height:30vh"></div>`;
     $('credits-roll').classList.add('show');
     roll.style.transition = 'none';
@@ -243,7 +240,7 @@ export class Endings {
         { t: 21, fn: () => mara ? this.say('A car! Wave! Wave at it!', 'mara') : this.think('Headlights. Someone is coming.') },
         { t: 27, fn: () => this.think('It isn\'t a painting.') },
       ],
-      epilogue: `The driver was a nurse on her way home from a night shift. She drove ${mara ? 'two children' : 'a boy'} to the police station in her dressing gown.<br><br>${ev >= 3 ? 'What you told them was enough to find the gate. ' : 'They believed you. It took them three days to find the gate. '}${ev >= 5 ? '' : 'By then, the house was empty — and the man who built it was gone.'}<br><br><span style="color:#888">You still sleep with the door open.</span>`,
+      epilogue: `The driver was a nurse on her way home from a night shift. She drove ${mara ? 'two children' : 'a boy'} to the police station in her dressing gown.<br><br>${ev >= 3 ? 'What you told them was enough to find the gate. ' : 'They believed you. It took them three days to find the gate. '}${ev >= 5 ? '' : 'By the time they got there, the house was empty and he was gone.'}<br><br><span style="color:#888">You still sleep with the door open.</span>`,
     };
   }
 
@@ -302,9 +299,9 @@ export class Endings {
       c.fillStyle = '#5d7088'; c.fillRect(0, 0, w, h);
       c.fillStyle = '#c8c0b0'; c.fillRect(w * 0.1, h * 0.55, w * 0.5, h * 0.1);
       c.fillStyle = '#111'; c.beginPath(); c.arc(w * 0.32, h * 0.4, 10, 0, 7); c.fill(); c.fillRect(w * 0.29, h * 0.44, 20, 32);
-      c.fillStyle = '#9fe'; c.font = 'bold 15px monospace'; c.fillText('SUBJECT 14 — DAY 1', 8, 20);
+      c.fillStyle = '#9fe'; c.font = 'bold 15px monospace'; c.fillText('NO. 14  DAY 1', 8, 20);
     });
-    const old = canvasTexture(256, 192, (c, w, h) => { c.fillStyle = '#0a120c'; c.fillRect(0, 0, w, h); c.fillStyle = '#3a6'; c.font = '14px monospace'; c.fillText('BLUE ROOM — EMPTY', 8, 20); });
+    const old = canvasTexture(256, 192, (c, w, h) => { c.fillStyle = '#0a120c'; c.fillRect(0, 0, w, h); c.fillStyle = '#3a6'; c.font = '14px monospace'; c.fillText('BLUE ROOM', 8, 20); });
     const screens = [];
     for (let i = 0; i < 5; i++) for (let j = 0; j < 3; j++) {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.25), new THREE.MeshStandardMaterial({ map: old, emissive: 0xffffff, emissiveMap: old, emissiveIntensity: 0.9 }));
@@ -381,7 +378,7 @@ export class Endings {
         { t: 31, fn: () => { police = true; this.siren(); } },
         { t: 32.5, fn: () => this.say('It was a road, wasn\'t it. It was always a road.', 'voss', 'near') },
         { t: 37, fn: () => { this.sfx('clunk', { vol: 2 }); this.sfx('grind'); hatch.visible = false; sky.intensity = 30; this.birds(); } },
-        { t: 39, fn: () => this.think('Voices above. Flashlights. Someone is calling a name — mine.') },
+        { t: 39, fn: () => this.think('Voices up there. Torches. Someone\'s shouting my name.') },
       ],
       update: (t) => { if (police) { const p = Math.sin(t * 9) > 0; blue.intensity = p ? 8 : 0; redL.intensity = p ? 0 : 8; } },
       epilogue: `Session 401 played on every emergency band in three counties for forty minutes before anyone found the transmitter.<br><br>They found the house. They found the maze, and the facility under it, and eleven names.${g.flag('mara_freed') ? ' They found Mara at the shaft, holding the hatch, still waiting for you.' : ' They found Mara in cell 12.'}<br><br>They found Adrian Voss on the roof of the blue-room house, looking at the road.<br><span style="color:#888">He didn't run. He said he wanted to see where it went.</span>`,
@@ -396,7 +393,7 @@ export class Endings {
     this.add('toychest', 1.8, 0, -2.2, 0);
     for (let i = 0; i < 7; i++) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 2.4, 6), M(0x3a3e3c, 0.4, 0.8)); b.position.set(-0.6 + i * 0.2, 1.2, 2.45); this.root.add(b); }
     const k = buildKidnapper(); k.position.set(1.2, 0, 1.2); k.rotation.y = -2.3; this.root.add(k);
-    const P = k.userData.parts; P.legL.rotation.x = -1.4; P.legR.rotation.x = -1.4; k.position.y = -0.45;
+    poseFigure(k, { walk: 0, speed: 0, lean: 0.25, raise: 0, stab: 0, look: 0.2, sit: 1, t: 0 });
     this.add('chair', 1.2, 0, 1.3, -2.3);
     const l = this.light(0xffc98a, 1.8, 7, 0, 2.4, 0);
     const n = g.session.captures;
@@ -416,7 +413,7 @@ export class Endings {
         { t: 17.5, fn: () => this.say('Again. From the beginning.', 'voss', 'near') },
         { t: 21, fn: () => { l.intensity = 0; this.sfx('clunk'); } },
       ],
-      epilogue: 'SUBJECT 13.<br>House: passed. Maze: —.<br><b>Continued.</b><br><br><span style="color:#888">Try to be harder to find. He learns. So can you.</span>',
+      epilogue: '13. house ok. yard: no.<br><b>kept.</b>',
     };
   }
 }

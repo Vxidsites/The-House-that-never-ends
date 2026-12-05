@@ -178,7 +178,7 @@ export default function makeMaze() {
   let n = 1;
   for (const z of [35, 38, 41]) for (const x of [30, 33, 36]) {
     const id = n;
-    stalls.push({ t: 'container', id: 'stall_' + id, model: 'stall', at: [x, z], rot: 0, label: `Stall ${id} — till`, contains: id === 9 ? ['card_maint'] : id === 4 || id === 7 ? ['battery'] : [], onSearch: id === 9 ? 'gotCard' : undefined, emptyMsg: 'Rotten wood. An empty till.' });
+    stalls.push({ t: 'container', id: 'stall_' + id, model: 'stall', at: [x, z], rot: 0, label: `stall ${id}`, contains: id === 9 ? ['card_maint'] : id === 4 || id === 7 ? ['battery'] : [], onSearch: id === 9 ? 'gotCard' : undefined, emptyMsg: 'Rotten wood. An empty till.' });
     stalls.push({ t: 'sign', at: [x, z], off: [0, 0.75], rot: 180, text: String(id), size: [0.6, 0.45], y: 2.2, bg: '#c9b27a', fg: '#1a1410', font: 'bold 140px Georgia' });
     n++;
   }
@@ -194,6 +194,7 @@ export default function makeMaze() {
       if (x <= 4 && z <= 4) return 6;
       return 6;
     },
+    debris: 0.18,
     map: GEN.rows,
     legend: {
       0: { t: 'door', id: 'g_entry', kind: 'gate', locked: true, interactive: true, aiCanOpen: false, sign: 'NO RETURN', lockedMsg: 'Shut behind me. There is no going back.', noClose: true, gateH: 6 },
@@ -202,7 +203,7 @@ export default function makeMaze() {
       3: { t: 'door', id: 'g_3', kind: 'gate', locked: true, interactive: true, aiCanOpen: false, sign: 'MARKET', lockedMsg: 'Dead. No current. The motor is fed from the Pumping Station junction.', gateH: 6, puzzleOpen: true },
       4: { t: 'door', id: 'g_4', kind: 'gate', locked: true, interactive: true, aiCanOpen: false, sign: 'SERVICE', lockedMsg: 'Rusted shut from this side. Through the bars: market stalls, a neon sign.', gateH: 6, puzzleOpen: true },
       h: { t: 'door', id: 'd_shed', kind: 'wood' },
-      k: { t: 'door', id: 'd_maint', kind: 'metal', locked: true, key: 'card_maint', lockedMsg: 'MAINTENANCE — LEVEL 1. A card slot glows red.', onUnlock: 'maintOpen' },
+      k: { t: 'door', id: 'd_maint', kind: 'metal', locked: true, key: 'card_maint', lockedMsg: 'Card reader. Red light.', onUnlock: 'maintOpen' },
     },
     zones: [
       { name: 'The Yards', rect: [1, 25, 23, 47], floor: 'gravel', wall: 'concrete', surface: 'gravel', lights: [{ at: [12, 36], y: 7, color: 0xe8ecff, intensity: 7, dist: 26, decay: 1.2, fixture: false }, { at: [4, 45], y: 5, color: 0xffd9a0, intensity: 3, dist: 12, decay: 1.4, fixture: false }] },
@@ -225,15 +226,15 @@ export default function makeMaze() {
       { t: 'prop', model: 'neon_sign', at: [38, 34], rot: 200 },
       // A — yards
       { t: 'sign', at: [5, 46], rot: 180, text: ['SECTION A', 'THE YARDS'], size: [2, 1], y: 2.4, bg: '#2a2a28' },
-      { t: 'camera', id: 'cam_a1', name: 'A1 — PLAZA', at: [10, 34], pole: true, y: 4.5, yaw: 150, sweep: 60, range: 18 },
-      { t: 'camera', id: 'cam_a2', name: 'A2 — ENTRY', at: [7, 43], pole: true, y: 4.5, yaw: 220, sweep: 45, range: 15 },
-      { t: 'camera', id: 'cam_a3', name: 'A3 — BOOTH', at: [21, 35], pole: true, y: 4.5, yaw: 300, sweep: 40, range: 14 },
+      { t: 'camera', id: 'cam_a1', name: 'A1  PLAZA', at: [10, 34], pole: true, y: 4.5, yaw: 150, sweep: 60, range: 18 },
+      { t: 'camera', id: 'cam_a2', name: 'A2  ENTRY', at: [7, 43], pole: true, y: 4.5, yaw: 220, sweep: 45, range: 15 },
+      { t: 'camera', id: 'cam_a3', name: 'A3  BOOTH', at: [21, 35], pole: true, y: 4.5, yaw: 300, sweep: 40, range: 14 },
       { t: 'plate', id: 'pl_yard', at: [12, 34], symbol: '◉', action: 'plazaPlate' },
       { t: 'lever', id: 'lv_booth', at: [19, 27], against: 'N', label: 'Pull the gate lever', action: 'boothLever' },
       { t: 'monitor', id: 'm_booth', at: [17, 29], against: 'W', rot: 90, cams: ['cam_a1', 'cam_a2', 'cam_a3', 'cam_d2', 'cam_c2'], label: 'Watch the booth monitors' },
       { t: 'hide', id: 'h_booth', model: 'locker', at: [21, 31], against: 'E', label: 'locker' },
       { t: 'item', id: 'i_bat_a', item: 'battery', at: [20, 31], y: 0 },
-      { t: 'prop', model: 'crate', at: [3, 44], rot: 12, examine: 'Stencilled on the side: PROPERTY OF HALDEN ANNEX — 1989. Inside: twelve pairs of children\'s wellingtons.', examineLabel: 'Look in the crate' },
+      { t: 'prop', model: 'crate', at: [3, 44], rot: 12, examine: 'HALDEN ANNEX 1989 stencilled on the side. Inside are twelve pairs of kids\' rain boots.', examineLabel: 'Look in the crate' },
       { t: 'hide', id: 'h_a_crate', model: 'table', at: [14, 38], rot: 30, label: 'rusted workbench' },
       { t: 'silhouette', at: [34, 39] },
       // B — orchard
@@ -243,7 +244,7 @@ export default function makeMaze() {
       ...[[5, 9], [11, 14], [6, 15], [12, 8], [3, 12]].map(([x, z]) => ({ t: 'plate', id: `trap_o${x}_${z}`, at: [x, z], trap: true, action: 'alarmPlate' })),
       { t: 'prop', model: 'tree_dead', at: [5, 8] }, { t: 'prop', model: 'tree_dead', at: [11, 9] }, { t: 'prop', model: 'tree_dead', at: [4, 14] },
       { t: 'prop', model: 'tree_dead', at: [12, 12] }, { t: 'prop', model: 'tree_dead', at: [9, 15] }, { t: 'prop', model: 'tree_dead', at: [7, 7] },
-      { t: 'camera', id: 'cam_b1', name: 'B1 — ORCHARD', at: [10, 11], pole: true, y: 4.5, yaw: 270, sweep: 70, range: 16 },
+      { t: 'camera', id: 'cam_b1', name: 'B1  ORCHARD', at: [10, 11], pole: true, y: 4.5, yaw: 270, sweep: 70, range: 16 },
       { t: 'container', id: 'c_shedshelf', model: 'shelf', at: [18, 4], against: 'N', label: 'tool shelf', contains: ['valve_wheel'], onSearch: 'gotValve' },
       { t: 'note', id: 'n_shed', doc: 'd_shed', model: 'wall_note', at: [16, 5], wall: 'W', label: 'Read the tag' },
       { t: 'hide', id: 'h_shed', model: 'locker', at: [20, 7], against: 'E', label: 'locker' },
@@ -265,10 +266,10 @@ export default function makeMaze() {
       { t: 'prop', model: 'crate', at: [38, 8] },
       { t: 'note', id: 'n_pumplog', doc: 'd_pump_log', at: [38, 8], y: 0.82, label: 'Read the log' },
       { t: 'hide', id: 'h_pump_locker', model: 'locker', at: [37, 3], against: 'W', label: 'locker' },
-      { t: 'camera', id: 'cam_c1', name: 'C1 — INTAKE', at: [28, 12], pole: true, y: 4, yaw: 90, sweep: 50, range: 15 },
-      { t: 'camera', id: 'cam_c2', name: 'C2 — PUMPS', at: [40, 8], pole: true, y: 4.5, yaw: 20, sweep: 70, range: 16 },
-      { t: 'camera', id: 'cam_c3', name: 'C3 — MARKET GATE', at: [36, 21], pole: true, y: 4, yaw: 220, sweep: 40, range: 14 },
-      { t: 'camera', id: 'cam_c4', name: 'C4 — BACKUP', at: [33, 15], pole: true, y: 4, yaw: 0, sweep: 90, range: 14, backup: true },
+      { t: 'camera', id: 'cam_c1', name: 'C1  INTAKE', at: [28, 12], pole: true, y: 4, yaw: 90, sweep: 50, range: 15 },
+      { t: 'camera', id: 'cam_c2', name: 'C2  PUMPS', at: [40, 8], pole: true, y: 4.5, yaw: 20, sweep: 70, range: 16 },
+      { t: 'camera', id: 'cam_c3', name: 'C3  MARKET GATE', at: [36, 21], pole: true, y: 4, yaw: 220, sweep: 40, range: 14 },
+      { t: 'camera', id: 'cam_c4', name: 'C4  BACKUP', at: [33, 15], pole: true, y: 4, yaw: 0, sweep: 90, range: 14, backup: true },
       { t: 'staffdoor', id: 'sd_c', at: [47, 7], wall: 'E' },
       // D — market
       { t: 'sign', at: [35, 26], rot: 0, text: ['SECTION D', 'THE MARKET'], size: [2, 1], y: 2.6, bg: '#3a1e18' },
@@ -277,8 +278,8 @@ export default function makeMaze() {
       { t: 'hide', id: 'h_mkt2', model: 'locker', at: [39, 39], rot: -90, label: 'locker' },
       { t: 'hide', id: 'h_mkt3', model: 'table', at: [34, 42], rot: 90, label: 'trestle table' },
       { t: 'prop', model: 'crate', at: [38, 36] }, { t: 'prop', model: 'barrel', at: [29, 37] },
-      { t: 'camera', id: 'cam_d1', name: 'D1 — MARKET GATE', at: [33, 27], pole: true, y: 4, yaw: 180, sweep: 50, range: 15 },
-      { t: 'camera', id: 'cam_d2', name: 'D2 — STALLS', at: [37, 37], pole: true, y: 4.5, yaw: 250, sweep: 60, range: 16 },
+      { t: 'camera', id: 'cam_d1', name: 'D1  MARKET GATE', at: [33, 27], pole: true, y: 4, yaw: 180, sweep: 50, range: 15 },
+      { t: 'camera', id: 'cam_d2', name: 'D2  STALLS', at: [37, 37], pole: true, y: 4.5, yaw: 250, sweep: 60, range: 16 },
       { t: 'staffdoor', id: 'sd_d', at: [47, 29], wall: 'E' },
       { t: 'hatch', id: 'hatch', at: [44, 44], label: 'Open the maintenance hatch', action: 'descend' },
       { t: 'prop', model: 'shelf', at: [46, 42], against: 'E' },
@@ -294,9 +295,9 @@ export default function makeMaze() {
     spawns: { start: { at: [5, 46], face: 'N' } },
     triggers: [
       { id: 'cpA', rect: [9, 33, 15, 39], checkpoint: 'cp_maze_a' },
-      { id: 'enterB', rect: [9, 19, 13, 23], checkpoint: 'cp_maze_b', onEnter: (L, g) => { g.ui.chapterCardSmall?.('B'); g.dialogue.say('orchard_enter', {}, { force: true, delay: 1 }); g.setObjective('Find a way across the Orchard. Watch your step.'); } },
+      { id: 'enterB', rect: [9, 19, 13, 23], checkpoint: 'cp_maze_b', onEnter: (L, g) => { g.ui.chapterCardSmall?.('B'); g.dialogue.say('orchard_enter', {}, { force: true, delay: 1 }); g.setObjective('Get across the Orchard. Watch the plates.'); } },
       { id: 'crawl', rect: [4, 3, 4, 3], once: false, onEnter: (L, g) => { g.director.record('shortcut', 'orchard_crawl'); if (!g.flag('nook_found')) { g.setFlag('nook_found'); g.ui.thought('A gap under the vines, just big enough to crawl through.'); } } },
-      { id: 'enterC', rect: [25, 11, 29, 15], checkpoint: 'cp_maze_c', onEnter: (L, g) => { g.dialogue.say('pump_enter', {}, { force: true, delay: 0.5 }); g.setObjective('Restore power to the Market gate.'); } },
+      { id: 'enterC', rect: [25, 11, 29, 15], checkpoint: 'cp_maze_c', onEnter: (L, g) => { g.dialogue.say('pump_enter', {}, { force: true, delay: 0.5 }); g.setObjective('Get power to the Market gate.'); } },
       { id: 'enterD', rect: [31, 25, 39, 29], checkpoint: 'cp_maze_d', onEnter: (L, g) => L.def.script.enterMarket(L, g) },
       { id: 'secretIn', rect: [26, 44, 28, 46], onEnter: (L, g) => g.ui.thought('A child\'s room. Inside the maze. Blue wallpaper, like mine.') },
     ],
@@ -307,9 +308,9 @@ export default function makeMaze() {
         this.circuit = CIRCUIT.map(([type, rot, fixed], i) => ({ type, rot: fixed ? rot : (rot + 1 + ((i * 7) % 3)) % 4, fixed: !!fixed }));
         for (const [id, flag] of [['g_1', 'gate1'], ['g_2', 'gate2'], ['g_3', 'gate3'], ['g_4', 'gate4']]) if (L.state.vars[flag]) { const d = L.get(id); d.unlock(true); d.setOpen(true, true); }
         if (fresh) {
-          g.setObjective('Find a way out of the Yards.');
+          g.setObjective('Find a way through the yard.');
           setTimeout(() => g.dialogue.sequence('maze_enter'), 2500);
-          setTimeout(() => g.ui.thought('Corridors. Concrete. The tower with the red light — I can use it to keep my bearings.'), 1200);
+          setTimeout(() => g.ui.thought('Concrete everywhere. That tower with the red light, I can use it to tell where I am.'), 1200);
         }
         if (L.state.vars.hunting) {
           const sec = section(...L.toCell(g.player.pos.x, g.player.pos.z));
@@ -356,7 +357,7 @@ export default function makeMaze() {
         if (changed) { g.dialogue.say('maze_shift', {}, { force: true }); g.ui.thought('The ground shudders. Somewhere, walls are moving.'); }
       },
       enterMarket(L, g) {
-        g.setObjective('Find a way down. Something about a maintenance hatch.');
+        g.setObjective('Find the maintenance building. There\'s a hatch down.');
         if (!L.state.vars.gate4) { L.state.vars.gate4 = true; const d = L.get('g_4'); d.unlock(true); setTimeout(() => d.setOpen(true), 1500); }
         if (!g.ai.active) {
           const sp = L.get('sd_d').spawn;
@@ -377,14 +378,14 @@ export default function makeMaze() {
           // and something else closes, out of sight
           this.doShift(L, g, 'A');
           g.audio.play('grind', { vol: 1.5 });
-          g.ui.thought('Grinding stone. Over by the low building — a wall just sank into the ground.');
+          g.ui.thought('Something moved. Over by that small building, a wall just went down into the ground.');
           g.setObjective('Get into the control booth.');
         },
         boothLever(L, g) {
           L.state.vars.gate1 = true;
           const d = L.get('g_1'); d.unlock(true); d.setOpen(true);
           g.dialogue.say('yard_lever', {}, { force: true, delay: 1.5 });
-          g.setObjective('The yard gate is open. Head north.');
+          g.setObjective('The gate\'s open. Go north.');
         },
         alarmPlate(L, g, plate) {
           g.audio.alarm(true, plate.obj.position);
@@ -401,7 +402,7 @@ export default function makeMaze() {
             }, 2500);
           }
         },
-        gotValve(L, g) { g.setObjective('Fit the valve wheel to the floodgate spindle.'); },
+        gotValve(L, g) { g.setObjective('Put the wheel on the floodgate.'); },
         floodgate(L, g, sock) {
           sock.spin = true;
           g.audio.play('grind', { pos: sock.obj.position });
@@ -417,7 +418,7 @@ export default function makeMaze() {
             g.audio.play('clunk', { pos: panel.obj.position });
             const d = L.get('g_3'); d.unlock(true); setTimeout(() => d.setOpen(true), 1200);
             g.dialogue.say('pump_solved', {}, { force: true, delay: 2 });
-            g.setObjective('The Market gate has power. It\'s open.');
+            g.setObjective('The Market gate is open.');
             g.resume();
           });
         },

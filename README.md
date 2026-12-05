@@ -56,23 +56,23 @@ Saves are stored in the player's browser (`localStorage`) and kept separately fo
 
 ## How the game fits together
 
-| Chapter | Setting | Core mechanics |
+| Chapter | Setting | What happens |
 |---|---|---|
-| 1. The House | Bedroom → vent → whole house + cellar | Searching, stealth, hiding, padlock & deadbolt keys, date-code keypad, house cameras |
-| 2. The Revelation | Floodlit courtyard | Cinematic reveal, read the plate order on camera 2, then step on the plates |
-| 3. The Maze | 49×49 maze in four themed sections | Moving walls, booth lever, alarm plates, valve wheel, steam vents, circuit puzzle, market keycard, crawl-space shortcut, secret room |
-| 4. The Facility | Halden Annex, underground | Security checkpoint, breaker board logic puzzle (max 3 circuits), lab, archive tape via vent, Mara decision |
-| 5. The Final Escape | The Core | Three fuses across three rooms, final confrontation, the chair, the broadcast console, the lit door |
+| 1. The House | A furnished house with boarded windows | Get out through the vent, find the cellar key and the front-door code. He's outside the whole time. He walks the gravel, passes the windows, rings the phone, and kills the lights when a camera sees you. |
+| 2. Outside | Floodlit yard | He's waiting for you when you step out. He says his line, the lights cut, and he's gone. From then on he hunts you while you solve the plate puzzle (the order is visible on camera 2). |
+| 3. The Yard | 49×49 maze in four sections | Moving walls, booth lever, alarm plates, valve wheel, steam vents, circuit puzzle, market keycard, crawl-space shortcut, secret room |
+| 4. Halden | The old research facility | Checkpoint, breaker board (max 3 switches), lab, archive tape, the Mara decision |
+| 5. The Core | The bottom | Three fuses, final confrontation, the chair, the broadcast console, the lit door |
+
+If he catches you, he uses the knife. Each difficulty gives you a set number of catches: 6 on Easy, 4 on Normal, 2 on Hard.
 
 **Endings**
 
-- **A, Freedom:** power the service lift with 3 fuses and open the hatch. You need Mara's crank from the Orchard nook, or Mara herself if you freed her.
-- **B, The Wrong Exit:** walk through the lit door he offers.
-- **C, The Final Experiment:** sit in the chair, or press "Begin Stage 5".
-- **D, The Truth:** collect all 5 pieces of evidence plus the Session 401 tape, then broadcast from the core console.
-- **E, Captured:** get caught too many times. The limit is 6 on Lenient, 4 on Watched and 2 on Studied.
-
-Finishing any ending from A to D unlocks **Chapters** on the main menu.
+- **A, Out:** power the lift with 3 fuses and open the hatch. You need Mara's crank, or Mara herself if you freed her.
+- **B, Home:** walk through the lit door.
+- **C, The Chair:** sit in the chair, or start the chair program at the console.
+- **D, On Air:** collect all 5 pieces of evidence and the tape, then broadcast them from the console.
+- **E, Caught:** he catches you too many times.
 
 ## Project structure
 
@@ -84,7 +84,7 @@ src/
   main.js             entry point + WebGL check
   core/
     Game.js           orchestrator: modes, main loop, sessions, checkpoints, captures, noise bus
-    Engine.js         renderer, scene, camera, quality presets
+    Engine.js         renderer, scene, camera, quality presets, post-processing (bloom, colour grade, grain)
     Input.js          keyboard/mouse, pointer lock, edge-triggered keys
     Settings.js       persisted settings
     SaveSystem.js     3 save slots + profile (endings, unlocks)
@@ -99,7 +99,8 @@ src/
                       static-mesh batching, triggers
     Entities.js       entity factories: doors/gates, items, containers, hiding spots, notes,
                       cameras, monitors, keypads, levers, sockets, plates, movers, traps, steam…
-    Props.js          procedural furniture/props/kidnapper/item models
+    Props.js          procedural furniture, set dressing and item models
+    Figure.js         the kidnapper: jointed rig, coat/apron/sack mask/knife, poses
     Textures.js       canvas-painted PBR-ish surface textures
   player/Player.js    movement, crouch/sprint/stamina, collision, footsteps → noise, flashlight, hiding
   ai/Kidnapper.js     state machine: patrol, investigate, search, chase, monitor cameras,
@@ -110,6 +111,7 @@ src/
     Surveillance.js   camera detection, sweeps, glitches, turning toward you, disable/repair,
                       backup cameras, power, live feeds (incl. feed-only silhouettes)
     Interaction.js    ray-picking of interactables
+    KnifeScene.js     the capture sequence
     Inventory.js, Dialogue.js
   levels/             one file per chapter (map + zones + entities + script)
   story/              Items.js, Documents.js (all notes/evidence/tapes), Lines.js (his dialogue)
@@ -117,6 +119,7 @@ src/
     UI.js             menus, HUD, inventory + 3D inspect, journal, reader, keypad,
                       circuit puzzle, breaker board, choices, settings
     Endings.js        five in-engine ending cinematics + credits
+    MenuScene.js      live 3D title-screen background
 ```
 
 ### The adaptive AI, briefly
@@ -147,8 +150,9 @@ game.endings.play('D')
 game.director.mem                  // what he has learned about you
 ```
 
-## Credits & licences
+## Credits and licences
 
 - All game code, story, dialogue and level design are original to this project.
 - Every texture is painted procedurally in code, and every sound effect and piece of music is synthesised with the Web Audio API. The voices use the browser's built-in speech synthesis. The project includes no third-party art or audio.
 - three.js is © three.js authors, under the MIT licence (`vendor/three/LICENSE`).
+- The fonts (Oswald, Crimson Pro, Caveat and Courier Prime) load from Google Fonts under the SIL Open Font Licence. Without an internet connection, the game falls back to system fonts.

@@ -10,10 +10,10 @@ const show = (el, on = true) => { (typeof el === 'string' ? $(el) : el).classLis
 
 const CHAPTERS = [
   { n: 1, title: 'The House', level: 'house' },
-  { n: 2, title: 'The Revelation', level: 'courtyard' },
-  { n: 3, title: 'The Maze', level: 'maze' },
-  { n: 4, title: 'The Underground Facility', level: 'facility' },
-  { n: 5, title: 'The Final Escape', level: 'core' },
+  { n: 2, title: 'Outside', level: 'courtyard' },
+  { n: 3, title: 'The Yard', level: 'maze' },
+  { n: 4, title: 'Halden', level: 'facility' },
+  { n: 5, title: 'The Core', level: 'core' },
 ];
 export { CHAPTERS };
 
@@ -89,7 +89,7 @@ export class UI {
     $('btn-chapters').classList.toggle('hidden', !this.game.save.profile.completed);
     const p = this.game.save.profile;
     const seen = Object.keys(p.endings || {}).sort().join(' ');
-    $('menu-foot').textContent = seen ? `Endings witnessed: ${seen}   ·   ${Object.keys(p.endings).length}/5` : 'v1.0 · best with headphones';
+    $('menu-foot').textContent = seen ? `Endings ${Object.keys(p.endings).length} / 5` : '';
   }
 
   slotCard(slot, data, onClick, withDelete) {
@@ -97,7 +97,7 @@ export class UI {
     d.className = 'slotcard' + (data ? '' : ' empty');
     if (data) {
       const ch = CHAPTERS.find((c) => c.n === data.chapter);
-      d.innerHTML = `${withDelete ? '<span class="del">erase</span>' : ''}<b>Slot ${slot} — Chapter ${data.chapter}: ${ch?.title || ''}</b>${data.difficultyLabel || data.difficulty} · ${formatTime(data.playtime || 0)} · evidence ${data.evidence?.length || 0}/5<br><span style="color:#777">${new Date(data.savedAt).toLocaleString()}</span>`;
+      d.innerHTML = `${withDelete ? '<span class="del">erase</span>' : ''}<b>Slot ${slot}  ·  ${ch?.title || ''}</b>${data.difficultyLabel || data.difficulty} · ${formatTime(data.playtime || 0)} · evidence ${data.evidence?.length || 0}/5<br><span style="color:#777">${new Date(data.savedAt).toLocaleString()}</span>`;
     } else d.innerHTML = `<b>Slot ${slot}</b>Empty`;
     d.addEventListener('click', (ev) => {
       if (ev.target.classList.contains('del')) {
@@ -143,7 +143,7 @@ export class UI {
     for (const c of CHAPTERS) {
       const d = document.createElement('div');
       d.className = 'slotcard';
-      d.innerHTML = `<b>Chapter ${c.n} — ${c.title}</b>Starts a fresh run from this chapter in slot 3 (${this.pickDiff} difficulty).`;
+      d.innerHTML = `<b>${c.n}. ${c.title}</b>Starts in slot 3.`;
       d.addEventListener('click', () => this.game.startChapter(c.n, 3, this.pickDiff));
       box.appendChild(d);
     }
@@ -181,7 +181,7 @@ export class UI {
     };
     const pct = (x) => Math.round(x * 100) + '%';
     sect('Graphics');
-    select('quality', 'Quality', [['low', 'Low — no shadows'], ['medium', 'Medium'], ['high', 'High — sharp shadows']]);
+    select('quality', 'Quality', [['low', 'Low'], ['medium', 'Medium'], ['high', 'High']]);
     range('resScale', 'Render resolution', 0.5, 1, 0.05, pct);
     range('brightness', 'Brightness', 0.6, 1.8, 0.05, pct);
     range('fov', 'Field of view', 55, 100, 1, (x) => x + '°');
@@ -265,14 +265,15 @@ export class UI {
     $('stamina').style.opacity = showIt && v < 0.98 ? 1 : 0;
   }
   setAwareness(v, alert) {
-    const e = $('eye');
-    e.style.opacity = v < 0.05 ? 0 : 0.3 + v * 0.7;
+    const e = $('aware');
+    const o = v < 0.05 ? 0 : Math.min(1, v * 0.9 + (alert ? 0.3 : 0));
+    if (e.style.opacity !== String(o)) e.style.opacity = o;
     e.classList.toggle('alert', alert || v >= 1);
   }
   checkpointFlash() { const c = $('checkpoint'); show(c, false); void c.offsetWidth; show(c, true); clearTimeout(this._cpT); this._cpT = setTimeout(() => show(c, false), 3200); }
   chapterCard(n, title) {
     const c = $('chapter-card');
-    c.querySelector('.num').textContent = 'Chapter ' + ['One', 'Two', 'Three', 'Four', 'Five'][n - 1];
+    c.querySelector('.num').textContent = 'Chapter ' + n;
     c.querySelector('.title').textContent = title;
     show(c, false); void c.offsetWidth; show(c, true);
     clearTimeout(this._ccT); this._ccT = setTimeout(() => show(c, false), 6000);
@@ -284,7 +285,7 @@ export class UI {
   }
   showFeed(on) { show('feed-overlay', on); document.body.classList.toggle('feed', on); }
   setFeedInfo(name, off) {
-    $('feed-name').textContent = off ? name + ' — NO SIGNAL' : name;
+    $('feed-name').textContent = off ? name + '  NO SIGNAL' : name;
     const d = new Date(); $('feed-time').textContent = d.toTimeString().slice(0, 8);
     $('view').style.opacity = off ? 0.08 : 1;
   }
@@ -343,7 +344,7 @@ export class UI {
     }
     if (this.selItem && this.game.inventory.has(this.selItem)) this.selectItem(this.selItem);
     else if (list[0]) this.selectItem(list[0].id);
-    else { $('inv-name').textContent = 'Empty pockets'; $('inv-desc').textContent = 'Nothing yet.'; $('inv-actions').innerHTML = ''; }
+    else { $('inv-name').textContent = ''; $('inv-desc').textContent = 'Nothing.'; $('inv-actions').innerHTML = ''; }
   }
   selectItem(id, el) {
     this.selItem = id;
@@ -416,8 +417,7 @@ export class UI {
     if (tab === 'notes') {
       list.innerHTML = '';
       const knows = s.docs.map((d) => DOCS[d]?.know).filter(Boolean);
-      view.innerHTML = `<h3>What I know</h3>` + (knows.length ? '<ul>' + knows.map((k) => `<li style="margin-bottom:10px">${k}</li>`).join('') + '</ul>' : '<p>Nothing yet. I need to look around.</p>') +
-        `<h3 style="margin-top:28px">Right now</h3><p>${s.objective || '—'}</p>`;
+      view.innerHTML = `<h3>Now</h3><p>${s.objective || ''}</p>` + `<h3 style="margin-top:28px">So far</h3>` + (knows.length ? '<ul>' + knows.map((k) => `<li style="margin-bottom:10px">${k}</li>`).join('') + '</ul>' : '<p>Nothing yet.</p>');
       return;
     }
     const ids = tab === 'docs' ? s.docs.filter((d) => !DOCS[d]?.evidence) : EVIDENCE_IDS;
@@ -425,7 +425,7 @@ export class UI {
     ids.forEach((id, i) => {
       const li = document.createElement('li');
       const have = s.docs.includes(id);
-      if (tab === 'evidence' && !have) { li.textContent = `${i + 1}. — missing —`; li.className = 'locked'; }
+      if (tab === 'evidence' && !have) { li.textContent = `${i + 1}.  ?`; li.className = 'locked'; }
       else {
         li.textContent = (tab === 'evidence' ? `${i + 1}. ` : '') + DOCS[id].title;
         li.addEventListener('click', () => {
@@ -436,7 +436,7 @@ export class UI {
       }
       list.appendChild(li);
     });
-    if (tab === 'evidence') view.innerHTML = `<h3>Evidence ${s.evidence.length} / 5</h3><p style="color:#9a9384">Some things in this place were never meant to be found. If I find all of it, maybe someone outside could hear.</p>`;
+    if (tab === 'evidence') view.innerHTML = `<h3>${s.evidence.length} of 5</h3><p style="color:#9a9384">Proof of what he's done. If I had all of it, I could get it out somehow.</p>`;
   }
 
   // reader
@@ -577,6 +577,6 @@ export class UI {
   setPauseStats() {
     const s = this.game.session;
     const ch = CHAPTERS.find((c) => c.n === s.chapter);
-    $('pause-stats').innerHTML = `Chapter ${s.chapter} — ${ch?.title}<br>Playtime ${formatTime(s.playtime)}<br>Evidence ${s.evidence.length}/5 · Documents ${s.docs.length}<br>Times caught ${s.captures} / ${this.game.difficulty.captures}<br>Difficulty: ${s.difficulty}`;
+    $('pause-stats').innerHTML = `${ch?.title}<br>${formatTime(s.playtime)}<br>Evidence ${s.evidence.length}/5<br>Caught ${s.captures} of ${this.game.difficulty.captures}`;
   }
 }

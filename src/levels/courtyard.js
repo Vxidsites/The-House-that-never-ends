@@ -17,6 +17,7 @@ export default function makeCourtyard() {
       if (x >= 17 && x <= 21 && z >= 9 && z <= 13) return 3.2;
       return 12;
     },
+    debris: 0.15,
     map: [
       '########################',
       '########################',
@@ -77,10 +78,16 @@ export default function makeCourtyard() {
       { t: 'prop', model: 'crate', at: [2, 12], rot: 20 },
       { t: 'prop', model: 'crate', at: [21, 3], rot: -10 },
       { t: 'item', id: 'i_bat_yard', item: 'battery', at: [2, 12], y: 0.82 },
+      { t: 'hide', id: 'h_truck', model: 'pickup_truck', at: [5, 5], rot: 75, kind: 'under', label: 'truck' },
+      { t: 'hide', id: 'h_dumpster', model: 'dumpster', at: [21, 7], rot: -90, kind: 'closet', label: 'dumpster' },
+      { t: 'prop', model: 'tire_pile', at: [9, 6] }, { t: 'prop', model: 'tire_pile', at: [16, 13], off: [0.5, 0] },
+      { t: 'prop', model: 'bench', at: [11, 4], rot: 180 }, { t: 'prop', model: 'fence', at: [14, 6], rot: 90 }, { t: 'prop', model: 'fence', at: [14, 7], rot: 90 },
+      { t: 'prop', model: 'barrel', at: [10, 10], off: [0.4, 0] }, { t: 'prop', model: 'barrel', at: [10, 10], off: [-0.3, 0.5] }, { t: 'prop', model: 'crate', at: [3, 10], rot: 40 },
+      { t: 'prop', model: 'debris', at: [7, 4], solid: false }, { t: 'prop', model: 'debris', at: [13, 11], solid: false }, { t: 'prop', model: 'debris', at: [18, 5], solid: false },
       { t: 'staffdoor', id: 'sd_yard', at: [1, 10], wall: 'W' },
-      { t: 'camera', id: 'cam_yard', name: 'CAM 1 — YARD', at: [9, 9], pole: true, y: 4.2, yaw: 0, sweep: 80, speed: 0.25, range: 16, pitch: 22 },
-      { t: 'camera', id: 'cam_gate', name: 'CAM 3 — GATE', at: [15, 15], wall: 'S', yaw: 200, sweep: 30, range: 13 },
-      { t: 'camera', id: 'cam_mural', name: 'CAM 2 — LOCK YARD WALL', at: [12, 18], wall: 'N', yaw: 90, sweep: 0, pitch: 6, range: 6, feedOnly: true },
+      { t: 'camera', id: 'cam_yard', name: 'CAM 1  YARD', at: [9, 9], pole: true, y: 4.2, yaw: 0, sweep: 80, speed: 0.25, range: 16, pitch: 22 },
+      { t: 'camera', id: 'cam_gate', name: 'CAM 3  GATE', at: [15, 15], wall: 'S', yaw: 200, sweep: 30, range: 13 },
+      { t: 'camera', id: 'cam_mural', name: 'CAM 2  LOCK YARD WALL', at: [12, 18], wall: 'N', yaw: 90, sweep: 0, pitch: 6, range: 6, feedOnly: true },
       { t: 'sign', at: [13, 18], wall: 'E', text: ORDER.join('   '), size: [1.8, 0.9], y: 1.6, bg: '#3a3026', fg: '#e8dcc0', font: 'bold 110px Georgia' },
       { t: 'sign', at: [13, 18], wall: 'E', text: 'ORDER', size: [0.8, 0.3], y: 2.4, bg: '#3a3026', fg: '#b8a888', font: 'bold 60px Georgia' },
       { t: 'note', id: 'n_annexsign', doc: 'd_annex_sign', model: 'wall_note', at: [16, 10], wall: 'E', label: 'Read the sign' },
@@ -101,7 +108,7 @@ export default function makeCourtyard() {
     triggers: [
       { id: 'cp_yard', rect: [1, 8, 22, 15], checkpoint: 'cp_yard' },
       { id: 'leave', rect: [11, 23, 11, 24], onEnter: (L, g) => L.def.script.leave(L, g) },
-      { id: 'lockyard_in', rect: [11, 17, 13, 18], onEnter: (L, g) => g.ui.thought('There — the painted wall. Of course. The order was right here.') },
+      { id: 'lockyard_in', rect: [11, 17, 13, 18], onEnter: (L, g) => g.ui.thought('The painted wall. The order was right here.') },
     ],
     script: {
       progress: 0,
@@ -111,7 +118,10 @@ export default function makeCourtyard() {
         this.setFlood(L, !!(L.state.vars.floodOn || L.state.vars.revealed));
         if (L.state.solved.includes('lockgate')) { L.get('g_lock').unlock(true); L.get('g_lock').setOpen(true, true); }
         if (fresh && !L.state.vars.revealed) this.reveal(L, g);
-        else if (!g.session.objective) g.setObjective('Find a way through the Lock Yard gate.');
+        else {
+          if (!g.session.objective) g.setObjective('Get through the Lock Yard gate at the south end.');
+          this.startHunt(L, g);
+        }
       },
       buildHouseFacade(L) {
         const S = L.S;
@@ -137,60 +147,87 @@ export default function makeCourtyard() {
         for (const id of ['fl1', 'fl2', 'fl3', 'fl4']) {
           L.get(id)?.obj.traverse((o) => { if (o.userData.lens) o.material = M(0x333333, 0.2, 0, 0xfff2cc, on ? 4 : 0); });
         }
-        if (on) for (const l of L.lights) if (l.userData.tag === 'flood') { l.intensity = 50; l.userData.base = 50; }
+        if (on) for (const l of L.lights) if (l.userData.tag === 'flood') { l.intensity = 30; l.userData.base = 30; }
       },
       async reveal(L, g) {
         L.state.vars.revealed = true;
         g.player.locked = true;
         g.setObjective('');
-        await wait(1500);
-        g.ui.thought('Outside. I\'m outside. I can run—');
-        await wait(2600);
+        const alive = () => g.level === L;
+        await wait(1400);
+        g.ui.thought('I\'m out. I\'m actually out.');
+        await wait(2200);
         const ids = ['fl1', 'fl2', 'fl3', 'fl4'];
-        for (let i = 0; i < 4; i++) {
-          if (g.level !== L) return;
+        const floods = L.lights.filter((x) => x.userData.tag === 'flood');
+        const lightOne = (i, on) => {
           const e = L.get(ids[i]);
-          g.audio.play('floodlight', { pos: { x: e.obj.position.x, y: 8, z: e.obj.position.z }, ref: 6 });
-          const l = L.lights.filter((x) => x.userData.tag === 'flood')[i];
-          l.intensity = 50; l.userData.base = 50;
-          e.obj.traverse((o) => { if (o.userData.lens) o.material = M(0x333333, 0.2, 0, 0xfff2cc, 4); });
-          if (i === 1) g.player.lookTarget = { x: 3 * L.S, y: 10, z: 14 * L.S };
-          if (i === 3) g.player.lookTarget = { x: 15 * L.S, y: 5, z: 4.5 * L.S };
-          await wait(1300);
-        }
-        L.state.vars.floodOn = true;
+          floods[i].intensity = on ? 30 : 0; floods[i].userData.base = 30;
+          e.obj.traverse((o) => { if (o.userData.lens) o.material = M(0x333333, 0.2, 0, 0xfff2cc, on ? 4 : 0); });
+          if (on) g.audio.play('floodlight', { pos: { x: e.obj.position.x, y: 8, z: e.obj.position.z }, ref: 6 });
+        };
+        // he is standing in the yard, waiting
+        const spot = L.center(12, 6);
+        g.ai.spawn(spot.x, spot.z, 'idle', { time: 9999, grace: 9999 });
+        g.ai.yaw = Math.atan2(g.player.pos.x - spot.x, g.player.pos.z - spot.z);
+        for (let i = 0; i < 3; i++) { if (!alive()) return; lightOne(i, true); await wait(1100); }
+        if (!alive()) return;
+        lightOne(3, true);
+        g.player.lookTarget = { x: spot.x, y: 1.85, z: spot.z };
         g.audio.play('stinger');
-        g.ui.thought('Walls. Walls everywhere.');
-        await wait(1500);
-        const p = g.dialogue.sequence('ch2_reveal');
-        await wait(6000);
-        if (g.level !== L) return;
+        await wait(1800);
+        if (!alive()) return;
+        g.ai.attack = { raise: 0, stab: 0, reach: 0 };
+        await g.voice.say('I knew you were smart enough to find a way out.', { who: 'voss', channel: 'near' });
+        if (!alive()) return;
+        for (let k = 0; k < 20; k++) { g.ai.attack.raise = k / 20 * 0.35; await wait(25); }
+        await g.voice.say('Now it\'s time for you to suffer.', { who: 'voss', channel: 'near' });
+        if (!alive()) return;
+        await wait(500);
+        // blackout
+        g.audio.play('clunk', { vol: 2 });
+        for (let i = 0; i < 4; i++) lightOne(i, false);
+        L.ambientLight.intensity = 0.02;
+        g.engine.fx.fade.value = 0.6;
+        g.audio.play('static', { dur: 1.2 });
+        await wait(1600);
+        if (!alive()) return;
+        g.ai.attack = null;
+        g.ai.despawn();
+        L.ambientLight.intensity = L.def.env.ambient[1];
+        g.engine.fx.fade.value = 0;
+        for (let i = 0; i < 4; i++) { lightOne(i, true); await wait(180); }
         g.player.lookTarget = null;
+        L.state.vars.floodOn = true;
+        await wait(700);
+        g.ui.thought('He\'s gone. Where did he go?');
         g.player.locked = false;
-        g.setObjective('Find a way through the Lock Yard gate.');
-        g.ui.hint('Security cameras watch the yard. Stay out of their sight — or use the screwdriver to disable one you can reach.', 9);
-        await p;
-        if (g.level !== L || g.mode !== 'playing') return;
-        g.checkpoint('cp_reveal', { x: g.player.pos.x, z: g.player.pos.z, yaw: g.player.yaw }, true);
+        g.setObjective('Get through the Lock Yard gate at the south end.');
+        await wait(2500);
+        if (!alive()) return;
+        g.dialogue.sequence('ch2_after');
+        g.ui.hint('He\'s out here with you now. Stay out of his sight, crouch to stay quiet, and hide if he gets close.', 10);
+        await wait(5000);
+        if (!alive()) return;
+        this.startHunt(L, g);
+        if (g.mode === 'playing') g.checkpoint('cp_reveal', { x: g.player.pos.x, z: g.player.pos.z, yaw: g.player.yaw }, true);
       },
-      update(L, dt) {
-        const g = L.game;
-        // he goes back inside once his search is over
-        if (g.ai.active && g.ai.state === 'patrol' && !this.returning) {
-          this.returning = true;
-          const sp = L.get('sd_yard').spawn;
-          g.ai.setState('scripted', { to: sp, speed: 1.5, onArrive: () => { g.ai.despawn(); g.audio.play('door_close', { pos: { x: sp.x, y: 1, z: sp.z } }); this.returning = false; } });
-        }
+      startHunt(L, g) {
+        L.state.vars.hunting = true;
+        if (g.ai.active) return;
+        const p = g.player.pos;
+        let best = null, bd = -1;
+        for (const q of L.def.patrol) { const c = L.center(q[0], q[1]); const d = Math.hypot(c.x - p.x, c.z - p.z); if (d > bd) { bd = d; best = c; } }
+        g.ai.spawn(best.x, best.z, 'patrol', { grace: 6 });
       },
+      update(L, dt) {},
       onCameraAlert(L, g, cam, pos) {
-        this.alerts++;
-        if (!g.ai.active && this.alerts >= 2) this.sendHim(L, g, pos);
+        if (!g.ai.active && L.state.vars.revealed) this.sendHim(L, g, pos);
       },
       sendHim(L, g, pos) {
         const sp = L.get('sd_yard').spawn;
         g.audio.play('door_open', { pos: { x: sp.x, y: 1, z: sp.z }, vol: 1.3 });
         g.ai.spawn(sp.x, sp.z, 'investigate', { at: pos, loud: true, run: true, grace: 2.5 });
-        g.voice.say('I\'ll come out myself, then.', { who: 'voss' });
+        g.voice.say('There you are.', { who: 'voss' });
       },
       leave(L, g) {
         g.levels.goto('maze');

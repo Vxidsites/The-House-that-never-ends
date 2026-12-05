@@ -294,6 +294,26 @@ export class AudioEngine {
         this.tone({ wave: 'sawtooth', freq: 45, dur: 5, vol: 0.15, filter: 220, attack: 0.5, ...o });
         this.burst({ brown: true, freq: 250, dur: 5, vol: 0.5, attack: 0.6, ...o });
         break;
+      case 'grab':
+        this.burst({ type: 'bandpass', freq: 600, Q: 0.8, dur: 0.25, vol: 0.9 * v, sweep: 200 });
+        this.tone({ freq: 90, freqEnd: 50, dur: 0.2, vol: 0.7 * v });
+        this.burst({ type: 'bandpass', freq: 1100, Q: 1.2, dur: 0.35, vol: 0.35 * v, when: 0.05 });
+        break;
+      case 'knife_draw':
+        this.burst({ type: 'highpass', freq: 5000, dur: 0.45, vol: 0.35 * v, sweep: 9000, attack: 0.04 });
+        this.tone({ wave: 'sine', freq: 3150, dur: 0.9, vol: 0.05 * v, when: 0.05 });
+        this.tone({ wave: 'sine', freq: 4720, dur: 0.7, vol: 0.03 * v, when: 0.05 });
+        break;
+      case 'stab':
+        this.tone({ freq: 70, freqEnd: 30, dur: 0.35, vol: 1.2 * v, bus: this.music });
+        this.burst({ brown: true, freq: 700, dur: 0.3, vol: 1.4 * v, bus: this.music });
+        this.burst({ type: 'bandpass', freq: 380, Q: 3, dur: 0.22, vol: 0.9 * v, sweep: 160, when: 0.03, bus: this.music });
+        this.burst({ type: 'bandpass', freq: 1800, Q: 6, dur: 0.12, vol: 0.4 * v, when: 0.06, bus: this.music });
+        break;
+      case 'gasp':
+        this.burst({ type: 'bandpass', freq: 1300, Q: 1.4, dur: 0.5, vol: 0.5 * v, attack: 0.02, sweep: 700, bus: this.music });
+        this.burst({ type: 'bandpass', freq: 700, Q: 2, dur: 1.4, vol: 0.25 * v, attack: 0.4, when: 0.7, bus: this.music });
+        break;
       case 'tv':
         this.burst({ type: 'highpass', freq: 3000, dur: 1.2, vol: 0.06 * v, attack: 0.01, ...o });
         break;

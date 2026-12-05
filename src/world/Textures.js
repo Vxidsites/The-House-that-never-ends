@@ -64,17 +64,25 @@ function speckle(ctx, size, seed, count, color, maxR = 1.5) {
 
 function stains(ctx, size, seed, n, color) {
   const r = mulberry32(seed);
-  for (let i = 0; i < n; i++) {
-    const x = r() * size, y = r() * size * 0.6, h = size * (0.2 + r() * 0.6);
-    const g = ctx.createLinearGradient(x, y, x, y + h);
+  for (let i = 0; i < Math.ceil(n / 3); i++) {
+    const x = r() * size, y = r() * size, rad = size * (0.08 + r() * 0.18);
+    const g = ctx.createRadialGradient(x, y, 1, x, y, rad);
     g.addColorStop(0, color); g.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = g; ctx.globalAlpha = 0.2 + r() * 0.3;
-    ctx.fillRect(x, y, 2 + r() * 10, h);
+    ctx.fillStyle = g; ctx.globalAlpha = 0.06 + r() * 0.1;
+    ctx.fillRect(x - rad, y - rad, rad * 2, rad * 2);
   }
   ctx.globalAlpha = 1;
 }
 
 const PAINTERS = {
+  trim_paint(ctx, s) {
+    ctx.fillStyle = '#cfc7b3'; ctx.fillRect(0, 0, s, s);
+    grime(ctx, s, 91, 0.25);
+  },
+  trim_wood(ctx, s) {
+    ctx.fillStyle = '#4a3020'; ctx.fillRect(0, 0, s, s);
+    grime(ctx, s, 92, 0.3);
+  },
   wallpaper_green(ctx, s) {
     ctx.fillStyle = '#4c5a45'; ctx.fillRect(0, 0, s, s);
     for (let x = 0; x < s; x += s / 8) { ctx.fillStyle = 'rgba(30,40,25,.35)'; ctx.fillRect(x, 0, s / 32, s); }
@@ -115,9 +123,7 @@ const PAINTERS = {
   ceiling(ctx, s) {
     ctx.fillStyle = '#9a958a'; ctx.fillRect(0, 0, s, s);
     grime(ctx, s, 15, 0.35);
-    const r = mulberry32(4);
-    ctx.fillStyle = 'rgba(80,60,30,.25)';
-    for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(r() * s, r() * s, 10 + r() * 30, 0, 7); ctx.fill(); }
+
   },
   wood_floor(ctx, s) {
     const r = mulberry32(21);

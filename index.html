@@ -5,6 +5,9 @@
 <title>The House Never Ends</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="A first-person psychological horror game.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@300;400;500&family=Crimson+Pro:ital,wght@0,400;0,500;1,400&family=Caveat:wght@500&family=Courier+Prime&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
 <script type="importmap">
 { "imports": { "three": "./vendor/three/three.module.js" } }
@@ -18,11 +21,12 @@
   <canvas id="grain"></canvas>
   <div id="vignette"></div>
   <div id="damage"></div>
+  <canvas id="blood"></canvas>
   <div id="hide-overlay" class="hidden"><div class="slats"></div></div>
   <div id="feed-overlay" class="hidden">
     <div class="feed-scan"></div>
     <div class="feed-top"><span id="feed-name">CAM 01</span><span class="rec">● REC</span></div>
-    <div class="feed-bottom"><span id="feed-time">00:00:00</span><span>[A]/[D] switch &nbsp; [E] leave</span></div>
+    <div class="feed-bottom"><span id="feed-time">00:00:00</span><span>A / D switch &nbsp;&nbsp; E back</span></div>
   </div>
   <div id="fade"></div>
 
@@ -31,14 +35,14 @@
     <div id="objective"><span class="label">Objective</span><span id="objective-text"></span></div>
     <div id="crosshair"></div>
     <div id="prompt" class="hidden"><kbd>E</kbd><span id="prompt-text"></span></div>
-    <div id="eye"><div class="eye-inner"></div></div>
+    <div id="aware"></div>
     <div id="power">
       <div id="flash-icon">◐</div>
       <div id="battery"><div id="battery-fill"></div></div>
     </div>
     <div id="stamina"><div id="stamina-fill"></div></div>
     <div id="toasts"></div>
-    <div id="checkpoint" class="hidden">Progress saved</div>
+    <div id="checkpoint" class="hidden">Saved</div>
     <div id="subtitles"></div>
     <div id="chapter-card" class="hidden"><div class="num"></div><div class="title"></div></div>
     <div id="hint" class="hidden"></div>
@@ -46,53 +50,53 @@
 
   <!-- Panels opened during play -->
   <div id="inventory" class="panel hidden">
-    <h2>Pockets</h2>
+    <h2>Inventory</h2>
     <div class="inv-body">
       <div id="inv-grid"></div>
       <div id="inv-detail">
         <canvas id="inspect-canvas" width="320" height="240"></canvas>
-        <h3 id="inv-name">—</h3>
-        <p id="inv-desc">Select an item to inspect it. Drag to rotate.</p>
+        <h3 id="inv-name"></h3>
+        <p id="inv-desc"></p>
         <div id="inv-actions"></div>
       </div>
     </div>
-    <div class="panel-foot">[TAB] close &nbsp; [J] journal</div>
+    <div class="panel-foot">TAB close &nbsp;&nbsp; J notes</div>
   </div>
 
   <div id="journal" class="panel hidden">
-    <h2>Journal</h2>
-    <div class="tabs"><span data-tab="docs" class="active">Documents</span><span data-tab="evidence">Evidence</span><span data-tab="notes">What I know</span></div>
+    <h2>Notes</h2>
+    <div class="tabs"><span data-tab="docs" class="active">Documents</span><span data-tab="evidence">Evidence</span><span data-tab="notes">Summary</span></div>
     <div class="journal-body">
       <ul id="journal-list"></ul>
       <div id="journal-view"></div>
     </div>
-    <div class="panel-foot">[J] close</div>
+    <div class="panel-foot">J close</div>
   </div>
 
   <div id="reader" class="hidden">
     <div class="paper"><h3 id="reader-title"></h3><div id="reader-body"></div></div>
-    <div class="panel-foot">[E] / click to put it down</div>
+    <div class="panel-foot">E close</div>
   </div>
 
   <div id="keypad" class="panel small hidden">
     <h2 id="keypad-title">Keypad</h2>
     <div id="keypad-display">____</div>
     <div id="keypad-keys"></div>
-    <div class="panel-foot">Type digits or click. [ESC] step away</div>
+    <div class="panel-foot">ESC back</div>
   </div>
 
   <div id="circuit" class="panel small hidden">
     <h2>Junction Panel</h2>
-    <p class="sub">Rotate the segments until power reaches every relay.</p>
+    <p class="sub">Turn the pieces so the power reaches all three boxes.</p>
     <div id="circuit-grid"></div>
-    <div class="panel-foot">Click to rotate. [ESC] step away</div>
+    <div class="panel-foot">Click to turn &nbsp;&nbsp; ESC back</div>
   </div>
 
   <div id="breaker" class="panel small hidden">
-    <h2>Breaker Board — Sub-level 2</h2>
+    <h2>Breaker board</h2>
     <p class="sub" id="breaker-status"></p>
     <div id="breaker-switches"></div>
-    <div class="panel-foot">Click a switch to flip it. [ESC] step away</div>
+    <div class="panel-foot">Click a switch &nbsp;&nbsp; ESC back</div>
   </div>
 
   <div id="choice" class="panel small hidden">
@@ -104,40 +108,40 @@
   <!-- Menus -->
   <div id="boot" class="screen">
     <div class="boot-inner">
-      <p class="warn">This game contains psychological horror, themes of abduction, and flashing lights.</p>
-      <p>Headphones recommended.</p>
-      <p class="blink">Click to begin</p>
+      <p class="warn">Contains violence, kidnapping and flashing lights.</p>
+      <p>Use headphones.</p>
+      <p class="blink">Click to start</p>
     </div>
   </div>
 
   <div id="menu" class="screen hidden">
-    <div class="menu-bg"></div>
+    <div class="menu-shade"></div>
     <div class="title-block">
-      <h1>The House<br><span>Never Ends</span></h1>
+      <h1>The House<br>Never Ends</h1>
     </div>
     <nav class="menu-list" id="main-list">
       <a data-act="continue" id="btn-continue">Continue</a>
       <a data-act="new">New Game</a>
       <a data-act="load">Load</a>
-      <a data-act="chapters" id="btn-chapters">Chapters</a>
+      <a data-act="chapters" id="btn-chapters">Chapter Select</a>
       <a data-act="settings">Settings</a>
       <a data-act="credits">Credits</a>
-      <a data-act="exit">Exit</a>
+      <a data-act="exit">Quit</a>
     </nav>
     <div class="menu-foot" id="menu-foot"></div>
   </div>
 
   <div id="newgame" class="screen sub hidden">
     <h2>New Game</h2>
-    <div class="field"><label>Save slot</label><div id="slot-pick" class="slots"></div></div>
+    <div class="field"><label>Slot</label><div id="slot-pick" class="slots"></div></div>
     <div class="field"><label>Difficulty</label>
       <div class="seg" id="diff-pick">
-        <span data-v="easy">Lenient<small>More mistakes forgiven. He learns slowly.</small></span>
-        <span data-v="normal" class="active">Watched<small>The intended experience.</small></span>
-        <span data-v="hard">Studied<small>He learns fast. Two mistakes and it is over.</small></span>
+        <span data-v="easy">Easy<small>He catches you 6 times before it's over.</small></span>
+        <span data-v="normal" class="active">Normal<small>4 times.</small></span>
+        <span data-v="hard">Hard<small>Twice. He learns your habits faster.</small></span>
       </div>
     </div>
-    <div class="row"><a class="btn" data-act="back">Back</a><a class="btn primary" data-act="begin">Wake up</a></div>
+    <div class="row"><a class="btn" data-act="back">Back</a><a class="btn primary" data-act="begin">Start</a></div>
   </div>
 
   <div id="loadmenu" class="screen sub hidden">
@@ -162,10 +166,9 @@
     <h2>Credits</h2>
     <div class="credits-body">
       <p><b>The House Never Ends</b></p>
-      <p>Design, code, story, sound and art — generated procedurally at runtime.</p>
-      <p>All textures are painted in code on canvas. All sounds are synthesised with the Web Audio API. The voice is your browser's speech synthesiser.</p>
-      <p>Rendering: three.js (MIT licence).</p>
-      <p>No external assets were harmed in the making of this house.</p>
+      <p>Rendering by three.js (MIT licence).</p>
+      <p>Voices use your browser's built-in speech.</p>
+      <p>Fonts: Oswald, Crimson Pro, Caveat, Courier Prime (SIL Open Font Licence).</p>
     </div>
     <div class="row"><a class="btn" data-act="back">Back</a></div>
   </div>
@@ -174,10 +177,10 @@
     <h2>Paused</h2>
     <nav class="menu-list">
       <a data-act="resume">Resume</a>
-      <a data-act="journal">Journal</a>
+      <a data-act="journal">Notes</a>
       <a data-act="settings">Settings</a>
-      <a data-act="checkpoint">Restart from checkpoint</a>
-      <a data-act="quit">Save &amp; quit to menu</a>
+      <a data-act="checkpoint">Last checkpoint</a>
+      <a data-act="quit">Quit to menu</a>
     </nav>
     <div class="pause-stats" id="pause-stats"></div>
   </div>
@@ -192,7 +195,7 @@
     <div class="ending-foot hidden" id="ending-foot"><a class="btn" data-act="menu">Return to menu</a></div>
   </div>
 
-  <div id="exit-screen" class="screen hidden"><p>The house will wait for you.<br><small>You can close this tab now.</small></p></div>
+  <div id="exit-screen" class="screen hidden"><p><small>You can close this tab now.</small></p></div>
 </div>
 <noscript>This game needs JavaScript and a WebGL-capable browser.</noscript>
 <script type="module" src="src/main.js"></script>

@@ -17,6 +17,8 @@ import { LevelManager } from '../levels/LevelManager.js';
 import { Endings } from '../ui/Endings.js';
 import { DOCS, EVIDENCE_IDS } from '../story/Documents.js';
 import { createEntity } from '../world/Entities.js';
+import { KnifeScene } from '../systems/KnifeScene.js';
+import { MenuScene } from '../ui/MenuScene.js';
 import { clamp, deepClone } from './util.js';
 
 export const DIFFICULTY = {
@@ -55,6 +57,8 @@ export class Game {
     this.ai = new Kidnapper(this);
     this.levels = new LevelManager(this);
     this.endings = new Endings(this);
+    this.knife = new KnifeScene(this);
+    this.menuScene = new MenuScene(this);
     this.level = null;
     this.debug = new URLSearchParams(location.search).has('debug');
     this.ui.screen('boot');
@@ -82,6 +86,7 @@ export class Game {
     this.audio.init();
     this.ui.screen('menu');
     this.mode = 'menu';
+    this.menuScene.start();
     this.audio.setAmbience('house');
     if (this.debug && new URLSearchParams(location.search).get('autostart')) {
       const p = new URLSearchParams(location.search);
@@ -135,26 +140,25 @@ export class Game {
     this.surveillance.closeFeeds(true);
     this.ui.closePanels(true);
     this.setMode('cinematic');
+    this.ui.showHUD(false);
     this.player.locked = true;
     if (this.player.hidden) this.player.exitHide();
-    this.player.lookTarget = { x: this.ai.pos.x, y: 2.0, z: this.ai.pos.z };
-    this.audio.play('capture');
+    this.player.flashOn = false; this.ui.setFlash(false);
     this.audio.setChase(false);
+    this.voice.stop();
     this.session.captures++;
     const limit = this.difficulty.captures;
-    this.dialogue.say('capture', {}, { force: true, channel: 'near' });
-    this.ui.flashDamage();
-    await new Promise((r) => setTimeout(r, 1500));
-    await this.ui.fade(true, 900);
-    this.player.lookTarget = null;
+    await this.knife.start();
+    await this.ui.fade(true, 600);
     this.player.locked = false;
     this.voice.stop();
     if (this.session.captures >= limit) {
       this.endings.play('E');
       return;
     }
-    this.ui.toast(`Caught ${this.session.captures} of ${limit}. He's teaching you something.`, 'evidence');
     await this.restartCheckpoint();
+    const left = limit - this.session.captures;
+    this.ui.toast(left === 1 ? 'He won\'t let you go again.' : `${left} chances left.`, 'evidence');
   }
 
   async quitToMenu(fromEnding) {
@@ -175,6 +179,7 @@ export class Game {
     this.input.unlock();
     this.mode = 'menu';
     this.ui.screen('menu');
+    this.menuScene.start();
   }
 
   exit() {
@@ -202,10 +207,9 @@ export class Game {
       s.docs.push(id);
       if (d.evidence) {
         s.evidence.push(id);
-        this.ui.toast(`Evidence found (${s.evidence.length}/5): ${d.title.replace('Evidence: ', '')}`, 'evidence');
+        this.ui.toast(`Evidence ${s.evidence.length} / 5`, 'evidence');
         this.audio.play('stinger', { vol: 0.5 });
-      } else this.ui.toast('Journal updated: ' + d.title);
-      if (d.know) this.ui.hint('New entry in <kbd>J</kbd> journal → What I know', 5);
+      } else this.ui.toast('New document');
       this.director.record('secret', id);
     }
     if (!silent) this.ui.openReader(id);
@@ -309,8 +313,9 @@ export class Game {
     const m = this.mode;
     if (this.level && (m === 'playing' || m === 'feed' || m === 'cinematic' || (m === 'panel' && ['keypad', 'circuit', 'breaker'].includes(this.ui.panel)))) {
       this.session.playtime += dt;
-      if (m === 'playing') this.player.update(dt); else { this.player.applyCamera(dt); this.player.updateFlash(dt); }
-      if (m === 'cinematic' && this.player.lookTarget) this.player.update(0.0001);
+      if (this.knife.active) this.knife.update(dt);
+      else if (m === 'playing') this.player.update(dt);
+      else { this.player.applyCamera(dt); this.player.updateFlash(dt); if (m === 'cinematic' && this.player.lookTarget) this.player.update(0.0001); }
       if (m === 'playing') this.interaction.update();
       this.level.update(dt);
       this.ai.update(dt);
@@ -325,7 +330,8 @@ export class Game {
       this.audio.updateListener(this.engine.camera);
       if (this.level) this.audio.updateAmbience(dt, this.player.pos);
     }
-    if (this.level || this.endings.active) this.engine.render();
+    if (this.menuScene.active) this.menuScene.update(dt);
+    if (this.level || this.endings.active || this.menuScene.active) this.engine.render();
     this.input.endFrame();
   }
 

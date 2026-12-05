@@ -55,8 +55,15 @@ export class Level {
         else {
           this.kind[i] = FLOOR;
           if (ch !== '.' && legend[ch]) {
+            // doors may span several cells: extend the neighbouring spec with the same char
+            if (legend[ch].t === 'door') {
+              const prev = this.specs.find((s) => s._ch === ch && s.cells && s.cells.some(([px, pz]) => (px === x - 1 && pz === z) || (px === x && pz === z - 1)));
+              if (prev) { prev.cells.push([x, z]); continue; }
+            }
             const spec = typeof legend[ch] === 'function' ? legend[ch](x, z) : { ...legend[ch] };
             spec.at = [x, z];
+            spec._ch = ch;
+            if (spec.t === 'door') spec.cells = [[x, z]];
             if (spec.id && this.specs.some((s) => s.id === spec.id)) spec.id = spec.id + '_' + x + '_' + z;
             this.specs.push(spec);
           }
@@ -74,7 +81,11 @@ export class Level {
       for (const [x, z] of m.cells) { const i = this.idx(x, z); this.kind[i] = FLOOR; this.moverCells.add(i); }
     }
     // explicit entities
-    for (const e of this.def.entities || []) this.specs.push({ ...e });
+    for (const e of this.def.entities || []) {
+      const sp = { ...e };
+      if (sp.pos && !sp.at) sp.at = this.toCell(sp.pos[0], sp.pos[1]);
+      this.specs.push(sp);
+    }
     // nav links (stairs etc)
     this.links = new Map();
     for (const [ax, az, bx, bz] of this.def.links || []) {
@@ -132,8 +143,26 @@ export class Level {
         this.addEntity(e);
       }
     }
+    this.scatterDebris();
     this.root.updateMatrixWorld(true);
     this.batchStatic();
+  }
+
+  // litter: paper, cans, grit on empty floor cells so spaces don't look freshly mopped
+  scatterDebris() {
+    const density = this.def.debris;
+    if (!density) return;
+    let seed = 991;
+    const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    const step = Math.max(1, Math.round(1.5 / this.S));
+    for (let z = 1; z < this.h - 1; z += step) for (let x = 1; x < this.w - 1; x += step) {
+      if (rnd() > density) continue;
+      const i = this.idx(x, z);
+      if (this.kind[i] !== FLOOR || this.colGrid[i]?.length || this.cellEnts?.get(i) || this.moverCells.has(i)) continue;
+      const c = this.center(x, z);
+      const e = createEntity(this, { t: 'prop', model: 'debris', pos: [c.x + (rnd() - 0.5) * this.S * 0.5, c.z + (rnd() - 0.5) * this.S * 0.5], rot: rnd() * 360, solid: false, at: [x, z] });
+      if (e) this.addEntity(e);
+    }
   }
 
   // Merge every static furniture mesh that shares a material into one draw call.
@@ -236,36 +265,41 @@ export class Level {
   buildGeometry() {
     const S = this.S, H = this.H;
     const def = this.def;
-    const groups = new Map(); // key -> {mat, h, list}
-    const floorQuads = new Map(), ceilQuads = new Map();
-    const nb = (x, z) => this.inBounds(x, z) && (this.kind[this.idx(x, z)] === FLOOR || this.kind[this.idx(x, z)] === VENT);
+    const wallFaces = new Map(), floorQuads = new Map(), ceilQuads = new Map(), trims = new Map();
+    const wh = (x, z) => (def.wallHeightAt ? def.wallHeightAt(x, z) : H);
+    const kindAt = (x, z) => (this.inBounds(x, z) ? this.kind[this.idx(x, z)] : VOID);
+    const indoor = (zn) => !!(zn.ceil !== undefined ? zn.ceil : def.ceil);
     for (let z = 0; z < this.h; z++) for (let x = 0; x < this.w; x++) {
       const i = this.idx(x, z), k = this.kind[i];
       const zn = this.zone(x, z);
       if (k === WALL || k === VENT) {
-        let visible = false;
-        for (let dz = -1; dz <= 1 && !visible; dz++) for (let dx = -1; dx <= 1; dx++) if (nb(x + dx, z + dz)) { visible = true; break; }
-        if (!visible) continue;
-        let wallKey = zn.wall || def.wall || 'plaster';
-        // a wall cell takes the material of the neighbouring floor zone if it has none
-        if (this.zoneOf[i] < 0) {
-          for (const [dx, dz] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) {
-            if (nb(x + dx, z + dz)) { const z2 = this.zone(x + dx, z + dz); if (z2.wall) { wallKey = z2.wall; break; } }
+        const h = wh(x, z);
+        const y0self = k === VENT ? this.ventH : 0;
+        let any = false;
+        for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const nk = kindAt(x + dx, z + dz);
+          let a = null, b = null, mat = null, nz = null;
+          if (nk === FLOOR) { a = y0self; b = h; nz = this.zone(x + dx, z + dz); mat = nz.wall || (this.zoneOf[i] >= 0 ? zn.wall : null) || def.wall || 'plaster'; }
+          else if (nk === VENT && k === WALL) { a = 0; b = this.ventH; mat = 'metal_panel'; }
+          else if (nk === WALL || nk === VENT) { const hn = wh(x + dx, z + dz); if (hn < h - 0.01) { a = hn; b = h; mat = zn.wall || def.wall || 'plaster'; } }
+          if (a === null || b <= a) continue;
+          any = true;
+          this.pushWall(wallFaces, mat, x, z, dx, dz, a, b, 0);
+          // skirting board + cornice for furnished interiors
+          const tz = nz && nk === FLOOR ? nz : null;
+          if (tz && indoor(tz) && (tz.trim ?? def.trim)) {
+            const tk = tz.trim ?? def.trim;
+            const top = tz.ceilH || H;
+            this.pushWall(trims, tk, x, z, dx, dz, 0, 0.12, 0.018);
+            this.pushLip(trims, tk, x, z, dx, dz, 0.12, 0.018, true);
+            this.pushWall(trims, tk, x, z, dx, dz, top - 0.1, top, 0.03);
+            this.pushLip(trims, tk, x, z, dx, dz, top - 0.1, 0.03, false);
           }
         }
-        const wh = def.wallHeightAt ? def.wallHeightAt(x, z) : H;
+        if (any || k === VENT) this.pushQuad(wallFaces, zn.wall || def.wall || 'plaster', x, z, h, false, true);
         if (k === VENT) {
-          const vh = wh - this.ventH;
-          const key = wallKey + '|v' + vh;
-          if (!groups.has(key)) groups.set(key, { mat: wallKey, h: vh, y0: this.ventH, list: [] });
-          groups.get(key).list.push([x, z]);
-          // vent floor + walls dark metal
           this.pushQuad(floorQuads, 'metal_panel', x, z, 0.001, false);
           this.pushQuad(ceilQuads, 'metal_panel', x, z, this.ventH - 0.001, true);
-        } else {
-          const key = wallKey + '|' + wh;
-          if (!groups.has(key)) groups.set(key, { mat: wallKey, h: wh, y0: 0, list: [] });
-          groups.get(key).list.push([x, z]);
         }
       } else if (k === FLOOR) {
         this.pushQuad(floorQuads, zn.floor || def.floor || 'concrete_floor', x, z, 0, false);
@@ -273,37 +307,62 @@ export class Level {
         if (ceil) this.pushQuad(ceilQuads, ceil, x, z, zn.ceilH || H, true);
       }
     }
-    const dummy = new THREE.Object3D();
-    for (const grp of groups.values()) {
-      const geo = this.wallGeometry(grp.h);
-      const mat = surfaceMaterial(grp.mat, { bump: 0.8 });
-      const im = new THREE.InstancedMesh(geo, mat, grp.list.length);
-      grp.list.forEach(([x, z], n) => {
-        dummy.position.set((x + 0.5) * S, grp.y0 + grp.h / 2, (z + 0.5) * S);
-        dummy.updateMatrix();
-        im.setMatrixAt(n, dummy.matrix);
-      });
-      im.castShadow = true; im.receiveShadow = true;
-      this.root.add(im);
-    }
-    const mk = (map, isCeil) => {
+    const mk = (map, opts, shadow) => {
       for (const [key, arr] of map) {
         const geo = new THREE.BufferGeometry();
         geo.setAttribute('position', new THREE.Float32BufferAttribute(arr.pos, 3));
         geo.setAttribute('normal', new THREE.Float32BufferAttribute(arr.nor, 3));
         geo.setAttribute('uv', new THREE.Float32BufferAttribute(arr.uv, 2));
         geo.setIndex(arr.ind);
-        const mat = surfaceMaterial(key, { bump: isCeil ? 0.3 : 0.6, roughness: key.includes('tile') ? 0.55 : 0.92 });
+        geo.computeBoundingSphere();
+        const mat = surfaceMaterial(key, { ...opts, roughness: key.includes('tile') ? 0.5 : opts.roughness ?? 0.92 });
         const mesh = new THREE.Mesh(geo, mat);
         mesh.receiveShadow = true;
+        mesh.castShadow = !!shadow;
         this.root.add(mesh);
       }
     };
-    mk(floorQuads, false);
-    mk(ceilQuads, true);
+    mk(wallFaces, { bump: 0.8 }, true);
+    mk(floorQuads, { bump: 0.6 });
+    mk(ceilQuads, { bump: 0.3 });
+    mk(trims, { bump: 0.2, roughness: 0.6 }, false);
   }
 
-  pushQuad(map, key, x, z, y, down) {
+  // vertical face on side (dx,dz) of wall cell (x,z), from y a..b, pushed out by `off`
+  pushWall(map, key, x, z, dx, dz, a, b, off) {
+    if (!map.has(key)) map.set(key, { pos: [], nor: [], uv: [], ind: [] });
+    const m = map.get(key), S = this.S, T = TEX_WORLD;
+    let ax, az, bx, bz;
+    if (dx !== 0) { const X = (dx > 0 ? (x + 1) * S : x * S) + dx * off; ax = bx = X; az = dz; az = dx > 0 ? (z + 1) * S : z * S; bz = dx > 0 ? z * S : (z + 1) * S; }
+    else { const Z = (dz > 0 ? (z + 1) * S : z * S) + dz * off; az = bz = Z; ax = dz > 0 ? x * S : (x + 1) * S; bx = dz > 0 ? (x + 1) * S : x * S; }
+    if (off) { // extend trims slightly so corners meet
+      const ex = Math.sign(bx - ax) * off, ez = Math.sign(bz - az) * off;
+      ax -= ex; az -= ez; bx += ex; bz += ez;
+    }
+    const base = m.pos.length / 3;
+    m.pos.push(ax, a, az, bx, a, bz, bx, b, bz, ax, b, az);
+    for (let k = 0; k < 4; k++) m.nor.push(dx, 0, dz);
+    const tu = dz, tw = -dx; // tangent (nz, -nx)
+    const ua = (ax * tu + az * tw) / T, ub = (bx * tu + bz * tw) / T;
+    m.uv.push(ua, a / T, ub, a / T, ub, b / T, ua, b / T);
+    m.ind.push(base, base + 1, base + 2, base, base + 2, base + 3);
+  }
+
+  // horizontal strip on top (up=true) or underside of a trim
+  pushLip(map, key, x, z, dx, dz, y, off, up) {
+    const m = map.get(key), S = this.S;
+    let x0, x1, z0, z1;
+    if (dx !== 0) { const X = dx > 0 ? (x + 1) * S : x * S; x0 = Math.min(X, X + dx * off); x1 = Math.max(X, X + dx * off); z0 = z * S - off; z1 = (z + 1) * S + off; }
+    else { const Z = dz > 0 ? (z + 1) * S : z * S; z0 = Math.min(Z, Z + dz * off); z1 = Math.max(Z, Z + dz * off); x0 = x * S - off; x1 = (x + 1) * S + off; }
+    const base = m.pos.length / 3;
+    m.pos.push(x0, y, z0, x1, y, z0, x1, y, z1, x0, y, z1);
+    for (let k = 0; k < 4; k++) m.nor.push(0, up ? 1 : -1, 0);
+    m.uv.push(0, 0, 0.05, 0, 0.05, 0.05, 0, 0.05);
+    if (up) m.ind.push(base, base + 2, base + 1, base, base + 3, base + 2);
+    else m.ind.push(base, base + 1, base + 2, base, base + 2, base + 3);
+  }
+
+  pushQuad(map, key, x, z, y, down, top) {
     if (!map.has(key)) map.set(key, { pos: [], nor: [], uv: [], ind: [] });
     const a = map.get(key), S = this.S;
     const base = a.pos.length / 3;
@@ -323,8 +382,8 @@ export class Level {
     (this.def.zones || []).forEach((zn) => (zn.lights || []).forEach((l) => all.push(l)));
     for (const l of this.def.lights || []) all.push(l);
     for (const l of all) {
-      const [cx, cz] = l.at;
-      const x = (cx + 0.5) * S + (l.off?.[0] || 0), z = (cz + 0.5) * S + (l.off?.[1] || 0);
+      const [cx, cz] = l.at || this.toCell(l.pos[0], l.pos[1]);
+      const x = l.pos ? l.pos[0] : (cx + 0.5) * S + (l.off?.[0] || 0), z = l.pos ? l.pos[1] : (cz + 0.5) * S + (l.off?.[1] || 0);
       const y = l.y ?? this.H - 0.25;
       const light = new THREE.PointLight(l.color ?? 0xffd9a0, (l.intensity ?? 6) * (this.def.lightScale ?? 6), (l.dist ?? 9) * 1.3, l.decay ?? 1.6);
       light.position.set(x, y, z);
@@ -440,7 +499,8 @@ export class Level {
     const S = this.S;
     for (let iter = 0; iter < 3; iter++) {
       const [cx, cz] = this.toCell(pos.x, pos.z);
-      for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+      const R = Math.max(1, Math.ceil((r + 0.02) / S));
+      for (let dz = -R; dz <= R; dz++) for (let dx = -R; dx <= R; dx++) {
         const x = cx + dx, z = cz + dz;
         let k = VOID;
         if (this.inBounds(x, z)) k = this.kind[this.idx(x, z)];
@@ -482,7 +542,8 @@ export class Level {
   lowCeilingAt(x, z, r) {
     const S = this.S;
     const [cx, cz] = this.toCell(x, z);
-    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+    const R = Math.max(1, Math.ceil((r + 0.02) / S));
+    for (let dz = -R; dz <= R; dz++) for (let dx = -R; dx <= R; dx++) {
       const X = cx + dx, Z = cz + dz;
       if (!this.inBounds(X, Z) || this.kind[this.idx(X, Z)] !== VENT) continue;
       const nx = Math.max(X * S, Math.min(x, X * S + S)), nz = Math.max(Z * S, Math.min(z, Z * S + S));

@@ -32,10 +32,11 @@ export default function makeFacility() {
     id: 'facility', chapter: 4, cell: 2, wallHeight: 3.1,
     ambience: 'facility', tension: 0.3, surface: 'concrete', wall: 'metal_panel', ceil: 'concrete_floor', aiTorch: true,
     env: { bg: 0x030405, fog: [0x050607, 0.05], ambient: [0x4a5560, 0.3] },
+    debris: 0.25,
     map: MAP,
     legend: {
       a: { t: 'door', id: 'd_shaft', kind: 'metal' },
-      C: { t: 'door', id: 'd_check', kind: 'metal', locked: true, key: 'card_maint', lockedMsg: 'SECURITY — LEVEL 1. The reader blinks red.', onUnlock: 'checkpointOpen', aiCanOpen: false },
+      C: { t: 'door', id: 'd_check', kind: 'metal', locked: true, key: 'card_maint', lockedMsg: 'Card reader. Red light.', onUnlock: 'checkpointOpen', aiCanOpen: false },
       o: { t: 'door', id: 'd_offA' }, p: { t: 'door', id: 'd_offB' }, m: { t: 'door', id: 'd_med', kind: 'metal' }, s: { t: 'door', id: 'd_sec', kind: 'metal' },
       n: { t: 'door', id: 'd_maint' }, b: { t: 'door', id: 'd_brk', kind: 'metal' }, k: { t: 'door', id: 'd_cells', kind: 'metal', noise: 6 }, t: { t: 'door', id: 'd_store' },
       L: { t: 'door', id: 'd_lab', kind: 'metal', locked: true, requiresFlag: 'lab_power', flagMsg: 'LABORATORY. The door motor is dead. Both lab circuits must be live.', onOpen: 'labOpen', aiCanOpen: false },
@@ -130,13 +131,13 @@ export default function makeFacility() {
       // elevator
       { t: 'exit', id: 'x_elevator', model: 'elevator', at: [32, 27], against: 'S', label: 'Call the elevator', action: 'elevator' },
       // cameras
-      { t: 'camera', id: 'cam_f1', name: 'F1 — NORTH HALL', at: [6, 1], wall: 'N', yaw: 90, sweep: 18, range: 17 },
-      { t: 'camera', id: 'cam_f2', name: 'F2 — MID HALL', at: [33, 14], wall: 'N', yaw: -90, sweep: 18, range: 17 },
-      { t: 'camera', id: 'cam_f3', name: 'F3 — SOUTH HALL', at: [6, 27], wall: 'S', yaw: 90, sweep: 18, range: 17 },
-      { t: 'camera', id: 'cam_f4', name: 'F4 — MEDICAL', at: [21, 3], wall: 'N', yaw: 225, sweep: 30, range: 11 },
-      { t: 'camera', id: 'cam_f5', name: 'F5 — CELL BLOCK', at: [19, 21], wall: 'E', sweep: 15, range: 14 },
-      { t: 'camera', id: 'cam_f6', name: 'F6 — LABORATORY', at: [32, 16], wall: 'N', yaw: 220, sweep: 25, range: 10 },
-      { t: 'camera', id: 'cam_f7', name: 'F7 — ELEVATOR', at: [34, 26], wall: 'E', yaw: 225, sweep: 25, range: 13, backup: true },
+      { t: 'camera', id: 'cam_f1', name: 'F1  NORTH HALL', at: [6, 1], wall: 'N', yaw: 90, sweep: 18, range: 17 },
+      { t: 'camera', id: 'cam_f2', name: 'F2  MID HALL', at: [33, 14], wall: 'N', yaw: -90, sweep: 18, range: 17 },
+      { t: 'camera', id: 'cam_f3', name: 'F3  SOUTH HALL', at: [6, 27], wall: 'S', yaw: 90, sweep: 18, range: 17 },
+      { t: 'camera', id: 'cam_f4', name: 'F4  MEDICAL', at: [21, 3], wall: 'N', yaw: 225, sweep: 30, range: 11 },
+      { t: 'camera', id: 'cam_f5', name: 'F5  CELL BLOCK', at: [19, 21], wall: 'E', sweep: 15, range: 14 },
+      { t: 'camera', id: 'cam_f6', name: 'F6  LABORATORY', at: [32, 16], wall: 'N', yaw: 220, sweep: 25, range: 10 },
+      { t: 'camera', id: 'cam_f7', name: 'F7  ELEVATOR', at: [34, 26], wall: 'E', yaw: 225, sweep: 25, range: 13, backup: true },
       { t: 'staffdoor', id: 'sd_f1', at: [34, 21], wall: 'E' },
       { t: 'staffdoor', id: 'sd_f2', at: [5, 25], wall: 'W' },
       { t: 'silhouette', at: [17, 24], sitting: true, flag: 'mara_freed' },
@@ -156,7 +157,7 @@ export default function makeFacility() {
         L.state.vars.brk ||= { A: true, B: false, C: false, D: false, E: false, F: true };
         this.applyPower(L, g, true);
         if (fresh) {
-          g.setObjective('Get past the security checkpoint.');
+          g.setObjective('Get past the checkpoint.');
           setTimeout(() => g.dialogue.sequence('facility_enter'), 2000);
           setTimeout(() => g.ui.thought('A ladder down into concrete. The air tastes of dust and old electricity.'), 800);
         }
@@ -171,7 +172,7 @@ export default function makeFacility() {
       wake(L, g) {
         if (L.state.vars.awake) return;
         L.state.vars.awake = true;
-        g.setObjective('Find a way deeper. The facility has an elevator — somewhere.');
+        g.setObjective('There has to be a lift somewhere down here.');
         setTimeout(() => {
           if (g.level !== L || g.ai.active) return;
           const sp = L.get('sd_f1').spawn;
@@ -195,7 +196,7 @@ export default function makeFacility() {
       },
       actions: {
         checkpointOpen(L, g) { g.ui.thought('The maintenance card works. Of course it does. He left it for me.'); },
-        readChart(L, g) { if (!g.flag('lab_power')) g.setObjective('Find the breaker board. Power both lab circuits (B and C) — but never more than three at once.'); },
+        readChart(L, g) { if (!g.flag('lab_power')) g.setObjective('Find the breaker board. Turn on B and C for the lab, three switches max.'); },
         breaker(L, g) {
           const b = L.state.vars.brk;
           const status = () => `${this.count(L)} of 3 circuits live.`;
@@ -210,7 +211,7 @@ export default function makeFacility() {
               g.dialogue.say('breaker_trip', {}, { force: true, delay: 1 });
               this.applyPower(L, g);
               g.ui.flashDamage();
-              return 'BANG. The main tripped. Everything is dead. Start again — three at most.';
+              return 'The main tripped. Everything\'s off. Three at most.';
             }
             if (k === 'A' && !b.A) g.dialogue.say('lights_off', {}, { chance: 0.6, delay: 1.5 });
             if (k === 'F' && !b.F) g.dialogue.say('cams_off', {}, { force: true, delay: 1.5 });
@@ -220,13 +221,13 @@ export default function makeFacility() {
         },
         labOpen(L, g) {
           g.dialogue.say('lab_open', {}, { force: true, delay: 0.5 });
-          g.setObjective('Search the laboratory.');
+          g.setObjective('Search the lab.');
           L.setLightsByTag('lab', true);
           for (const l of L.lights) if (l.userData.tag === 'lab') { l.userData.base = 18; l.intensity = 18; }
         },
         gotDirector(L, g) {
-          g.ui.thought('E. VOSS — DIRECTOR. His father\'s card. Expired 1994. The elevator will take it.');
-          g.setObjective('Power the elevator (circuit D) and take it down.');
+          g.ui.thought('E. Voss, Director. His dad\'s card. It expired in 1994, but the lift might still take it.');
+          g.setObjective('Turn on switch D and take the lift down.');
         },
         gotTape(L, g) {
           if (!g.inventory.has('tape_401')) setTimeout(() => { g.inventory.add('tape_401'); g.ui.thought('I\'m taking this. Someone has to hear it.'); }, 9000);
@@ -234,7 +235,7 @@ export default function makeFacility() {
         intercom(L, g) {
           if (g.flag('mara_freed')) { g.ui.thought('Silence. She\'s gone. I hope she\'s at the shaft.'); return; }
           if (g.flag('mara_talked')) {
-            g.voice.say('Are you going to open it? The console by the door. It needs power to the cell locks — E.', { who: 'mara', channel: 'radio' });
+            g.voice.say('Are you going to open it? The console by the door. Switch E has to be on.', { who: 'mara', channel: 'radio' });
             return;
           }
           g.setFlag('mara_talked');
@@ -249,15 +250,15 @@ export default function makeFacility() {
         },
         releaseConsole(L, g) {
           if (g.flag('mara_freed')) { g.ui.thought('Cell 12 stands open.'); return; }
-          if (!L.state.vars.brk.E) { g.audio.play('error'); g.ui.thought('CELL LOCKS — NO POWER. The board must be feeding circuit E.'); return; }
-          g.ui.openChoice('Cell Block Console', 'CELL 12 — OCCUPIED.<br>Releasing a cell will trigger the facility alarm.', [
+          if (!L.state.vars.brk.E) { g.audio.play('error'); g.ui.thought('NO POWER. Switch E on the breaker board must be off.'); return; }
+          g.ui.openChoice('Cell Block Console', 'CELL 12: OCCUPIED<br>Opening it will set off the alarm.', [
             { label: 'Release cell 12', danger: true, action: () => this.releaseMara(L, g) },
             { label: 'Step away', action: () => {} },
           ]);
         },
         elevator(L, g) {
           if (!g.inventory.has('card_director')) { g.audio.play('error'); g.ui.thought('DIRECTOR ACCESS ONLY. The slot is red.'); return; }
-          if (!L.state.vars.brk.D) { g.audio.play('error'); g.ui.thought('The call button is dead. No power to the elevator — circuit D.'); return; }
+          if (!L.state.vars.brk.D) { g.audio.play('error'); g.ui.thought('The button\'s dead. The lift needs switch D.'); return; }
           if (!g.flag('mara_freed')) {
             g.ui.openChoice('Elevator', g.flag('mara_talked') ? 'Mara is still in cell 12.' : 'The doors slide open. There\'s no going back up.', [
               { label: 'Go down', danger: true, action: () => this.goDown(L, g) },
@@ -275,7 +276,7 @@ export default function makeFacility() {
         d.unlock(true); d.setOpen(true);
         g.audio.alarm(true);
         setTimeout(() => g.audio.alarm(false), 7000);
-        g.voice.say('Thank you. Thank you. I\'ll be at the shaft, under the core. Go — he\'s coming!', { who: 'mara', channel: 'near' });
+        g.voice.say('Thank you. Thank you. I\'ll be at the shaft, under the core. Go, he\'s coming!', { who: 'mara', channel: 'near' });
         g.dialogue.say('mara_released', {}, { force: true, delay: 4 });
         g.emitNoise(g.player.pos.x, g.player.pos.z, 40, 'alarm', true);
         if (!g.ai.active) { const sp = L.get('sd_f1').spawn; g.ai.spawn(sp.x, sp.z, 'investigate', { at: { ...g.player.pos }, loud: true, run: true, grace: 3 }); }

@@ -12,6 +12,11 @@ function cellIdx(level, spec) { return [level.idx(spec.at[0], spec.at[1])]; }
 
 // Position an object inside its cell. `against`/`wall` push it to one side of the cell.
 function place(level, spec, obj, depth = 0.5) {
+  if (spec.pos) {
+    obj.position.set(spec.pos[0], spec.y || 0, spec.pos[1]);
+    obj.rotation.y = (spec.rot ?? 0) * DEG;
+    return obj;
+  }
   const { x, z } = level.center(spec.at[0], spec.at[1]);
   const S = level.S;
   let px = x, pz = z, rot = spec.rot ?? 0;
@@ -46,7 +51,7 @@ function act(level, name, ...args) {
   console.warn('missing action', name);
 }
 
-const PROP_DEPTH = { bed: 2.05, wardrobe: 0.62, dresser: 0.52, nightstand: 0.47, toychest: 0.52, desk: 0.66, bookshelf: 0.37, clock: 0.32, counter: 0.62, kitchen_sink: 0.62, fridge: 0.72, stove: 0.64, toilet: 0.7, bathtub: 1.72, sink: 0.45, shelf: 0.44, workbench: 0.78, filing: 0.62, monitor_station: 0.72, console: 0.75, locker: 0.57, tv: 0.5, sofa: 0.86, breaker_panel: 0.16, junction_box: 0.2, keypad: 0.06, card_reader: 0.06, lever: 0.14, intercom: 0.07, picture: 0.05, calendar: 0.02, wall_note: 0.02, vent_grate: 0.06, staffdoor: 0.14, elevator: 0.22, cell_bars: 0.1, pipes: 0.5, generator: 1.0, boiler: 1.1, cot: 1.9, gurney: 1.9, stall: 1.2 };
+const PROP_DEPTH = { dumpster: 1.25, pickup_truck: 4.8, bed: 2.05, wardrobe: 0.62, dresser: 0.52, nightstand: 0.47, toychest: 0.52, desk: 0.66, bookshelf: 0.37, clock: 0.32, counter: 0.62, kitchen_sink: 0.62, fridge: 0.72, stove: 0.64, toilet: 0.7, bathtub: 1.72, sink: 0.45, shelf: 0.44, workbench: 0.78, filing: 0.62, monitor_station: 0.72, console: 0.75, locker: 0.57, tv: 0.5, sofa: 0.86, breaker_panel: 0.16, junction_box: 0.2, keypad: 0.06, card_reader: 0.06, lever: 0.14, intercom: 0.07, picture: 0.05, calendar: 0.02, wall_note: 0.02, vent_grate: 0.06, staffdoor: 0.14, elevator: 0.22, cell_bars: 0.1, pipes: 0.5, generator: 1.0, boiler: 1.1, cot: 1.9, gurney: 1.9, stall: 1.2 };
 
 export function createEntity(level, spec) {
   const fn = FACTORY[spec.t];
@@ -182,9 +187,9 @@ const FACTORY = {
     const col = level.colliderFromObject(obj, 0.02);
     const e = { obj, kind, cells: cellIdx(level, spec), colliders: [col], hit: hitFrom(obj, 0.05) };
     const inner = frontOf(obj, kind === 'under' ? 0 : -0.05);
-    e.viewPos = { x: inner.x, z: inner.z, y: kind === 'under' ? 0.22 : spec.model === 'bathtub' ? 0.75 : 1.45, yaw: inner.yaw };
+    e.viewPos = { x: inner.x, z: inner.z, y: kind === 'under' ? 0.22 : spec.model === 'bathtub' ? 0.75 : spec.model === 'dumpster' ? 0.95 : 1.45, yaw: inner.yaw };
     const out = frontOf(obj, (PROP_DEPTH[spec.model] || 0.6) / 2 + 0.55);
-    if (spec.model === 'bed' || spec.model === 'cot') { const o2 = frontOf(obj, 0); const side = new THREE.Vector3(1, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), obj.rotation.y); e.exitPos = { x: o2.x + side.x * 1.0, z: o2.z + side.z * 1.0 }; e.viewPos.yaw = Math.atan2(-side.x, -side.z); }
+    if (spec.model === 'bed' || spec.model === 'cot' || spec.model === 'pickup_truck') { const o2 = frontOf(obj, 0); const side = new THREE.Vector3(1, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), obj.rotation.y); const sd = spec.model === 'pickup_truck' ? 1.45 : 1.0; e.exitPos = { x: o2.x + side.x * sd, z: o2.z + side.z * sd }; e.viewPos.yaw = Math.atan2(-side.x, -side.z); }
     else if (spec.model === 'bathtub') { const side = new THREE.Vector3(1, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), obj.rotation.y); e.exitPos = { x: obj.position.x + side.x * 0.95, z: obj.position.z + side.z * 0.95 }; e.viewPos.yaw = Math.atan2(-side.x, -side.z); }
     else e.exitPos = { x: out.x, z: out.z };
     e.interact = {
@@ -197,8 +202,13 @@ const FACTORY = {
   door(level, spec) {
     const S = level.S;
     const [cx, cz] = spec.at;
-    const { x, z } = level.center(cx, cz);
-    const alongX = level.isSolidCell(cx - 1, cz) && level.isSolidCell(cx + 1, cz);
+    const cells = spec.cells || [spec.at];
+    const n = cells.length;
+    let x = 0, z = 0;
+    for (const [qx, qz] of cells) { const c = level.center(qx, qz); x += c.x / n; z += c.z / n; }
+    const alongX = n > 1 ? cells[0][1] === cells[1][1] : level.isSolidCell(cx - 1, cz) && level.isSolidCell(cx + 1, cz);
+    const OW = S * n; // opening width
+    const D = Math.min(0.3, S); // wall depth
     const kind = spec.kind || 'wood';
     const isGate = kind === 'gate' || kind === 'bars';
     const H = level.H;
@@ -208,27 +218,40 @@ const FACTORY = {
     g.rotation.y = alongX ? 0 : Math.PI / 2;
     level.root.add(g);
     const wallMat = surfaceMaterial(level.zone(cx, cz).wall || level.def.wall || 'plaster', { bump: 0.8 });
-    const fill = isGate ? 0 : Math.max(0.15, (S - (spec.width || 1.05)) / 2);
-    const pw = S - fill * 2;
+    const fill = isGate ? 0 : Math.max(OW < 1.3 ? 0 : 0.15, (OW - (spec.width || 1.0)) / 2);
+    const pw = OW - fill * 2;
     const statics = [];
     if (fill > 0) {
-      statics.push(box(g, fill, H, 0.3, wallMat, -S / 2 + fill / 2, 0, 0));
-      statics.push(box(g, fill, H, 0.3, wallMat, S / 2 - fill / 2, 0, 0));
+      statics.push(box(g, fill, H, D, wallMat, -OW / 2 + fill / 2, 0, 0));
+      statics.push(box(g, fill, H, D, wallMat, OW / 2 - fill / 2, 0, 0));
     }
-    if (doorH < H) statics.push(box(g, S, H - doorH, 0.3, wallMat, 0, doorH, 0));
+    if (doorH < H) statics.push(box(g, OW, H - doorH, D, wallMat, 0, doorH, 0));
+    if (!isGate && S <= 0.5) {
+      // painted door casing on both faces
+      const cm = surfaceMaterial(level.zone(cx, cz).trim || level.def.trim || 'trim_paint', { bump: 0.2, roughness: 0.6 });
+      for (const sd of [-1, 1]) {
+        box(g, 0.07, doorH + 0.07, 0.025, cm, -pw / 2 - 0.035, 0, sd * (D / 2 + 0.012));
+        box(g, 0.07, doorH + 0.07, 0.025, cm, pw / 2 + 0.035, 0, sd * (D / 2 + 0.012));
+        box(g, pw + 0.14, 0.07, 0.025, cm, 0, doorH, sd * (D / 2 + 0.012));
+      }
+    }
     const pivot = new THREE.Group();
     g.add(pivot);
     let panel;
     const colors = { wood: 0x4a3222, metal: 0x4a5250, front: 0x3a2416, cell: 0x4a5250 };
     if (isGate) {
       const m = M(0x3d403e, 0.5, 0.8);
-      for (let i = 0; i < Math.floor(S / 0.18); i++) { const b = box(pivot, 0.05, doorH, 0.05, m, -S / 2 + 0.1 + i * 0.18, 0, 0); b.castShadow = true; }
-      for (const y of [0.3, doorH / 2, doorH - 0.2]) box(pivot, S, 0.08, 0.08, m, 0, y, 0);
+      for (let i = 0; i < Math.floor(OW / 0.18); i++) { const b = box(pivot, 0.05, doorH, 0.05, m, -OW / 2 + 0.1 + i * 0.18, 0, 0); b.castShadow = true; }
+      for (const y of [0.3, doorH / 2, doorH - 0.2]) box(pivot, OW, 0.08, 0.08, m, 0, y, 0);
       if (kind === 'gate') { const sign = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.35), new THREE.MeshStandardMaterial({ map: textTexture(spec.sign || 'NO ENTRY', { w: 256, h: 96, bg: '#8a6a1a', fg: '#111', font: 'bold 44px Arial' }) })); sign.position.set(0, 1.6, 0.05); pivot.add(sign); }
     } else {
       pivot.position.x = -pw / 2;
-      panel = box(pivot, pw - 0.04, 2.2, 0.06, M(colors[kind] || 0x4a3222, 0.7, kind === 'metal' || kind === 'cell' ? 0.5 : 0), pw / 2, 0, 0);
+      panel = box(pivot, pw - 0.04, 2.2, 0.045, M(colors[kind] || 0x4a3222, 0.7, kind === 'metal' || kind === 'cell' ? 0.5 : 0), pw / 2, 0, 0);
       box(pivot, 0.04, 0.04, 0.12, M(0xb39a5c, 0.35, 0.8), pw - 0.12, 1.0, 0);
+      if (kind === 'wood' || kind === 'front') { // raised panels
+        const pm = M(kind === 'front' ? 0x33200f : 0x56392a, 0.65);
+        for (const fz of [0.028, -0.028]) for (const [py, ph] of [[0.15, 0.85], [1.15, 0.9]]) for (const sd of [-1, 1]) box(pivot, pw * 0.36, ph, 0.012, pm, pw / 2 + sd * pw * 0.21, py, fz);
+      }
       if (kind === 'cell') { box(pivot, 0.3, 0.2, 0.08, M(0x111111), pw / 2, 1.55, 0); }
       if (kind === 'front') { box(pivot, pw - 0.2, 0.5, 0.08, M(0x2a180c), pw / 2, 1.4, 0); }
     }
@@ -236,13 +259,13 @@ const FACTORY = {
     // collider box spans the opening
     const setCol = () => {
       level.removeCollider(col);
-      const hw = S / 2, t = 0.12;
+      const hw = OW / 2, t = Math.min(0.12, D / 2);
       if (alongX) Object.assign(col, { minX: x - hw, maxX: x + hw, minZ: z - t, maxZ: z + t });
       else Object.assign(col, { minX: x - t, maxX: x + t, minZ: z - hw, maxZ: z + hw });
       level.addCollider(col);
     };
     setCol();
-    const e = { obj: g, cells: [level.idx(cx, cz)], colliders: [col], kind, isGate, alongX, aiCanOpen: spec.aiCanOpen ?? !isGate, ai: 0 };
+    const e = { obj: g, cells: cells.map(([qx, qz]) => level.idx(qx, qz)), colliders: [col], kind, isGate, alongX, aiCanOpen: spec.aiCanOpen ?? !isGate, ai: 0 };
     level.registerCellEntity(e);
     for (const st of statics) level.colliderFromObject(st, 0);
     e.locked = spec.locked && !level.state.unlocked.includes(spec.id);
@@ -258,7 +281,7 @@ const FACTORY = {
       else pivot.rotation.y = -e.t * (Math.PI / 2) * (e.swing || 1);
     };
     visual(); applyBlock();
-    e.hit = new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(x, 1.1, z), alongX ? new THREE.Vector3(S, 2.2, 0.5) : new THREE.Vector3(0.5, 2.2, S));
+    e.hit = new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(x, 1.1, z), alongX ? new THREE.Vector3(OW, 2.2, 0.5) : new THREE.Vector3(0.5, 2.2, OW));
     e.setOpen = (open, silent, who = 'player') => {
       if (e.open === open) return;
       e.open = open;
@@ -289,9 +312,9 @@ const FACTORY = {
         if (e.ai <= 0) {
           // AI closes doors behind itself unless the player is standing in the frame
           const pp = level.game.player.pos;
-          const near = Math.hypot(pp.x - x, pp.z - z) < S * 0.8;
+          const near = Math.hypot(pp.x - x, pp.z - z) < Math.max(OW, 1.2) * 0.8;
           const ai = level.game.ai;
-          const aiNear = ai && ai.active && Math.hypot(ai.pos.x - x, ai.pos.z - z) < S * 0.8;
+          const aiNear = ai && ai.active && Math.hypot(ai.pos.x - x, ai.pos.z - z) < Math.max(OW, 1.2) * 0.8;
           if (near || aiNear) e.ai = 1; else if (!spec.aiLeavesOpen) e.setOpen(false, false, 'ai');
         }
       }
@@ -362,6 +385,7 @@ const FACTORY = {
     const [sx, sz, r] = SIDE[side];
     const pole = spec.pole;
     g.position.set(x + sx * (S / 2 - 0.05) + (spec.off?.[0] || 0), spec.y ?? Math.min(level.H - 0.25, 2.45), z + sz * (S / 2 - 0.05) + (spec.off?.[1] || 0));
+    if (spec.pos) g.position.set(spec.pos[0], spec.y ?? 2.4, spec.pos[1]);
     if (pole) { g.position.set(x + (spec.off?.[0] || 0), spec.y ?? 4.5, z + (spec.off?.[1] || 0)); const p = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, g.position.y, 6), M(0x3a3a38, 0.6, 0.6)); p.position.set(g.position.x, g.position.y / 2, g.position.z); level.root.add(p); }
     const mount = box(g, 0.08, 0.08, 0.25, M(0x3a3a38, 0.5, 0.6), 0, -0.04, 0);
     const head = new THREE.Group(); g.add(head);
@@ -389,7 +413,7 @@ const FACTORY = {
         if (!g.visible) return null;
         if (e.disabled) return null;
         if (e.high) return null;
-        return game.inventory.has('screwdriver') ? 'Disable camera (screwdriver)' : 'Camera — I need a tool';
+        return game.inventory.has('screwdriver') ? 'Disable camera (screwdriver)' : 'Camera (needs a screwdriver)';
       },
       use: (game) => {
         if (!game.inventory.has('screwdriver')) { game.ui.thought('The casing is screwed shut. If I had something to open it…'); return; }
@@ -510,7 +534,7 @@ const FACTORY = {
   },
 
   panel(level, spec) {
-    const obj = buildProp(spec.model || 'junction_box');
+    const obj = buildProp(spec.model || 'junction_box', spec);
     place(level, spec, obj, PROP_DEPTH[spec.model || 'junction_box'] ?? 0.2);
     level.root.add(obj);
     const e = { obj, cells: cellIdx(level, spec), hit: hitFrom(obj, 0.12) };

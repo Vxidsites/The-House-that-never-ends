@@ -12,9 +12,9 @@ export class Inventory {
     if (!def) { console.warn('unknown item', id); return; }
     const ex = this.list.find((x) => x.id === id);
     if (ex) ex.n += n; else this.list.push({ id, n });
-    if (!silent) this.game.ui.toast('Picked up: ' + def.name + (n > 1 ? ` ×${n}` : ''));
-    if (id === 'flashlight') this.game.ui.hint('Press <kbd>F</kbd> to switch the flashlight on. It drains batteries — and he can see the beam.', 9);
-    if (id === 'battery' && !this.game.flag('hint_battery')) { this.game.setFlag('hint_battery'); this.game.ui.hint('Open your pockets with <kbd>TAB</kbd> to use batteries.', 7); }
+    if (!silent) this.game.ui.toast(def.name + (n > 1 ? ` ×${n}` : ''));
+    if (id === 'flashlight') this.game.ui.hint('<kbd>F</kbd> flashlight. It uses batteries, and he can see the beam.', 9);
+    if (id === 'battery' && !this.game.flag('hint_battery')) { this.game.setFlag('hint_battery'); this.game.ui.hint('Use batteries from the inventory, <kbd>Tab</kbd>.', 6); }
     this.game.bus.emit('item', id);
   }
 
@@ -33,11 +33,11 @@ export class Inventory {
       this.remove('battery');
       g.session.battery = Math.min(100, g.session.battery + 60);
       g.audio.play('unlock', { vol: 0.5 });
-      g.ui.toast('Flashlight recharged');
+      g.ui.toast('Batteries in');
       return true;
     }
     if (id === 'flashlight') { g.player.toggleFlashlight(); return true; }
-    if (id === 'tape_401') { g.ui.thought('I could play this on a recorder — or broadcast it, if I ever find a way.'); return false; }
+    if (id === 'tape_401') { g.ui.thought('If I could get this on the air, people would hear it.'); return false; }
     return false;
   }
 }
